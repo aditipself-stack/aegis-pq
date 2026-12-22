@@ -1,4 +1,3 @@
-```rust
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -528,4 +527,178 @@ impl RelayState {
     async fn flush_pending_on_connect(
         &self,
         recipient: UserRole,
-        tx: &mpsc::UnboundedSende
+        tx: &mpsc::UnboundedSender<RelayToClient>,
+    ) {
+        if let Ok(pending) = self.vault.list_pending_for_recipient(recipient) {
+            for meta in pending {
+                if let Ok((_, frame)) = self.vault.load_frame(&meta.message_uuid) {
+                    if tx
+                        .send(RelayToClient::DeliverWireFrame {
+                            frame,
+                            linked_blob_uuid: meta.linked_blob_uuid,
+                        })
+                        .is_ok()
+                    {
+                        let fetched_at_ms = now_unix_ms();
+                        let _ = self
+                            .vault
+                            .mark_frame_fetched(&meta.message_uuid, fetched_at_ms);
+                        self.send_to_watchdog(RelayToWatchdog::ItemFetched {
+                            message_uuid: meta.message_uuid,
+                            fetched_at_ms,
+                        })
+                        .await;
+                    }
+                }
+            }
+        }
+    }
+}
+
+async fn health_handler(State(state): State<Arc<RelayState>>) -> impl IntoResponse {
+    let status = if state.is_locked_down() {
+        StatusCode::SERVICE_UNAVAILABLE
+    } else {
+        StatusCode::OK
+    };
+    (
+        status,
+        [
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+            (header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")),
+        ],
+        if state.is_locked_down() {
+            "LOCKED_DOWN"
+        } else {
+            "OPERATIONAL"
+        },
+    )
+}
+
+async fn ws_upgrade_handler(
+    ws: WebSocketUpgrade,
+    State(state): State<Arc<RelayState>>,
+) -> impl IntoResponse {
+    if state.is_locked_down() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],
+            "LOCKED_DOWN",
+        )
+            .into_response();
+    }
+
+    let max_size = state.config.max_ws_message_bytes;
+    ws.max_message_size(max_size)
+        .max_frame_size(max_size)
+        .on_upgrade(move |socket| handle_ws_connection(socket, state))
+}
+
+async fn handle_ws_connection(socket: WebSocket, state: Arc<RelayState>) {
+    let (mut ws_sink, mut ws_stream) = socket.split();
+
+    let mut challenge_nonce = [0u8; 32];
+    if getrandom::getrandom(&mut challenge_nonce).is_err() {
+        return;
+    }
+
+    let challenge_json = match serde_json::to_string(&RelayToClient::AuthChallenge {
+        nonce: challenge_nonce,
+    }) {
+        Ok(s) => s,
+        Err(_) => return,
+    };
+    if ws_sink.send(Message::Text(challenge_json.into())).await.is_err() {
+        return;
+    }
+
+    let auth_frame = match tokio::time::timeout(Duration::from_secs(15), ws_stream.next()).await {
+        Ok(Some(Ok(Message::Text(txt)))) => txt,
+        _ => return,
+    };
+
+    let authed_role = match serde_json::from_str::<ClientToRelay>(auth_frame.as_str()) {
+        Ok(ClientToRelay::AuthResponse { role, signature }) => {
+            if state
+                .allowlist
+                .verify_login(role, &challenge_nonce, &signature)
+                .is_ok()
+            {
+                role
+            } else {
+                let _ = ws_sink
+                    .send(Message::Text(
+                        r#"{"type":"Error","code":"AUTH_FAILED"}"#.into(),
+                    ))
+                    .await;
+                return;
+            }
+        }
+        _ => return,
+    };
+
+    if state.is_locked_down() {
+        return;
+    }
+
+    let (tx, mut rx) = mpsc::unbounded_channel::<RelayToClient>();
+    let peer_online = {
+        let mut conns = state.connections.write().await;
+        conns.insert(authed_role, tx.clone());
+        conns.contains_key(&authed_role.peer())
+    };
+
+    let _ = tx.send(RelayToClient::AuthOk { peer_online });
+    if peer_online {
+        state
+            .send_to_user(authed_role.peer(), RelayToClient::PeerStatus { online: true })
+            .await;
+    }
+
+    state.flush_pending_on_connect(authed_role, &tx).await;
+
+    let writer_task = tokio::spawn(async move {
+        while let Some(msg) = rx.recv().await {
+            let is_lockdown = matches!(msg, RelayToClient::SystemLockedDown { .. });
+            if let Ok(json) = serde_json::to_string(&msg) {
+                if ws_sink.send(Message::Text(json.into())).await.is_err() {
+                    break;
+                }
+            }
+            if is_lockdown {
+                let _ = ws_sink.close().await;
+                break;
+            }
+        }
+    });
+
+    while let Some(Ok(frame)) = ws_stream.next().await {
+        if state.is_locked_down() {
+            break;
+        }
+        match frame {
+            Message::Text(txt) => {
+                if let Ok(client_msg) = serde_json::from_str::<ClientToRelay>(txt.as_str()) {
+                    state
+                        .handle_authenticated_message(authed_role, client_msg, &tx)
+                        .await;
+                }
+            }
+            Message::Close(_) => break,
+            _ => {}
+        }
+    }
+
+    writer_task.abort();
+
+    {
+        let mut conns = state.connections.write().await;
+        conns.remove(&authed_role);
+    }
+    state
+        .send_to_user(
+            authed_role.peer(),
+            RelayToClient::PeerStatus { online: false },
+        )
+        .await;
+}
