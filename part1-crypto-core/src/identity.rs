@@ -1,4 +1,4 @@
-```rust
+
 use ed25519_dalek::{
     Signature as EdSignature, Signer as EdSigner, SigningKey as EdSigningKey,
     Verifier as EdVerifier, VerifyingKey as EdVerifyingKey,
@@ -320,4 +320,3 @@ fn build_domain_message(context: &[u8], message: &[u8]) -> Vec<u8> {
     out.extend_from_slice(message);
     out
 }
-```
