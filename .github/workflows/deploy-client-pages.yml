@@ -1,45 +1,45 @@
 name: "Build and Deploy Aegis-PQ Client"
-​on:
+on:
 push:
 branches:
 - main
 workflow_dispatch:
-​permissions:
+permissions:
 contents: read
 pages: write
 id-token: write
-​concurrency:
+concurrency:
 group: "pages"
 cancel-in-progress: false
-​jobs:
+jobs:
 build:
 runs-on: ubuntu-latest
 steps:
 - name: Checkout repository
 uses: actions/checkout@v4
-​- name: Install Rust and wasm32 target
+- name: Install Rust and wasm32 target
 uses: dtolnay/rust-toolchain@stable
 with:
 targets: wasm32-unknown-unknown
-​- name: Install wasm-pack
+- name: Install wasm-pack
 run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
-​- name: Compile Part 1 Post-Quantum Core to WebAssembly
+- name: Compile Part 1 Post-Quantum Core to WebAssembly
 working-directory: part1-crypto-core
 run: wasm-pack build --release --target web -- --features wasm
-​- name: Assemble Zero-Persistence Static Web App
+- name: Assemble Zero-Persistence Static Web App
 run: |
 mkdir -p _site/pkg
 cp part3-zero-persistence-client/aegis-client.html _site/index.html
 cp part1-crypto-core/pkg/aegis_pq_core.js _site/pkg/
 cp part1-crypto-core/pkg/aegis_pq_core_bg.wasm _site/pkg/
 touch _site/.nojekyll
-​- name: Setup Pages
+- name: Setup Pages
 uses: actions/configure-pages@v5
-​- name: Upload Pages artifact
+- name: Upload Pages artifact
 uses: actions/upload-pages-artifact@v3
 with:
 path: "_site"
-​deploy:
+deploy:
 environment:
 name: github-pages
 url: ${{ steps.deployment.outputs.page_url }}
