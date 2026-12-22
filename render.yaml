@@ -1,0 +1,27 @@
+==============================================================================
+Aegis-PQ — Render Free Tier Blueprint (Zero Credit Card Required)
+
+Deploy Steps:
+1. Push this repository (WITHOUT any private key bundles!) to a private GitHub repo.
+2. In Render Dashboard -> New -> Blueprint -> select your repo.
+3. Paste your Base64-encoded public server/allowlist.json into AEGIS_ALLOWLIST_B64.
+4. Open part3-zero-persistence-client/aegis-client.html LOCALLY on your devices
+and connect its "Live Part 2 Relay" tab to wss://<your-service>.onrender.com/ws.
+==============================================================================
+services:
+type: web
+name: aegis-pq-volatile-relay
+runtime: docker
+plan: free
+dockerfilePath: ./Dockerfile
+healthCheckPath: /health
+autoDeploy: false
+envVars:
+key: AEGIS_DEV_MODE
+value: "1"
+key: AEGIS_VAULT_DIR
+value: /dev/shm/aegis-vault
+key: AEGIS_IPC_SOCKET
+value: /dev/shm/aegis-vault/watchdog.sock
+key: AEGIS_ALLOWLIST_B64
+sync: false
