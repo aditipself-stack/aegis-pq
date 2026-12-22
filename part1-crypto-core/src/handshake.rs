@@ -1,4 +1,4 @@
-```rust
+
 use hkdf::Hkdf;
 use ml_kem::{
     Ciphertext, DecapsulationKey1024, EncapsulationKey1024, KeyExport, MlKem1024, TryKeyInit,
@@ -403,4 +403,3 @@ fn derive_handshake_keys(
 
     Ok((session_id, *root_key, *init_to_resp, *resp_to_init))
 }
-```
