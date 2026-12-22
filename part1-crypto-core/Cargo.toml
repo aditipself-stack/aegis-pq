@@ -1,0 +1,45 @@
+[package]
+name = "aegis-pq-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Absolute-edge two-user post-quantum + AES-256-GCM cryptographic engine (Part 1 of 4)"
+license = "MIT OR Apache-2.0"
+[lib]
+crate-type = ["rlib", "cdylib"]
+[features]
+default = []
+Enable full Post-Quantum WebAssembly exports for mobile/desktop browsers
+wasm = ["dep:wasm-bindgen"]
+[dependencies]
+Post-Quantum NIST FIPS 203 (ML-KEM-1024) & FIPS 204 (ML-DSA-87)
+ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }
+ml-dsa = { version = "0.1", features = ["getrandom", "zeroize"] }
+Classical Curve25519 (Defense-in-Depth Hybrid Layer)
+x25519-dalek = { version = "2.0", features = ["static_secrets", "zeroize"] }
+ed25519-dalek = { version = "2.1", features = ["zeroize"] }
+Symmetric AEAD, Key Derivation & Hashing
+aes-gcm = { version = "0.10", features = ["zeroize"] }
+hkdf = "0.12"
+sha2 = "0.10"
+Memory Hygiene, Constant-Time Comparison & OS Entropy
+zeroize = { version = "1.8", features = ["derive"] }
+subtle = "2.6"
+getrandom = "0.2"
+Serialization & Errors
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+Optional WASM bindings
+wasm-bindgen = { version = "0.2", optional = true }
+Enable browser WebCrypto CSPRNG across all transitive getrandom versions on wasm32
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+getrandom_v03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
+getrandom_v04 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
