@@ -1,4 +1,4 @@
-```rust
+
 use thiserror::Error;
 
 /// Opaque cryptographic error type.
@@ -51,4 +51,3 @@ pub enum CryptoError {
 pub(crate) fn fill_csprng(dest: &mut [u8]) -> Result<(), CryptoError> {
     getrandom::getrandom(dest).map_err(|_| CryptoError::RngFailure)
 }
-```
