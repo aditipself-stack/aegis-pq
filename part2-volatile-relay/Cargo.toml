@@ -1,0 +1,40 @@
+[package]
+name = "aegis-volatile-relay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Zero-disk RAM/tmpfs two-user WebSocket relay and independent cross-checking Watchdog daemon (Part 2 of 4)"
+license = "MIT OR Apache-2.0"
+​[lib]
+name = "aegis_volatile_relay"
+path = "src/lib.rs"
+​[[bin]]
+name = "aegis-relay"
+path = "src/bin/relay.rs"
+​[[bin]]
+name = "aegis-watchdog"
+path = "src/bin/watchdog.rs"
+​[dependencies]
+​Part 1 Post-Quantum + AES-256-GCM Core
+​aegis-pq-core = { path = "../part1-crypto-core" }
+​Async Runtime & WebSocket Server (Axum 0.8)
+​tokio = { version = "1.44", features = ["full"] }
+axum = { version = "0.8", features = ["ws"] }
+futures-util = "0.3"
+​Cryptography, Hygiene & Integrity
+​zeroize = { version = "1.8", features = ["derive"] }
+sha2 = "0.10"
+subtle = "2.6"
+getrandom = "0.2"
+​Serialization & Error Handling
+​serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+​Low-Level OS Hardening (mlockall, PR_SET_DUMPABLE, statfs TMPFS_MAGIC)
+​libc = "0.2"
+​[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
