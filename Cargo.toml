@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = [
+"part1-crypto-core",
+"part2-volatile-relay",
+"part4-edge-deployment",
+]
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
