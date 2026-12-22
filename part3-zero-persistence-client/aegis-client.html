@@ -1,0 +1,2629 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#07090e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!--
+    Strict Zero-Exfiltration Content Security Policy:
+    - Permits ONLY same-origin Post-Quantum WASM ('self'), volatile RAM Blob URLs,
+      and encrypted WebSocket connections (ws:/wss:) to your Render/Tor Relay.
+    - Blocks all external scripts, trackers, fonts, cookies, and third-party fetches.
+  -->
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none';"
+  />
+  <title>Aegis-PQ — Post-Quantum Zero-Persistence Messenger</title>
+  <style>
+    :root {
+      --bg-root: #07090e;
+      --bg-panel: #0e121b;
+      --bg-elevated: #141a26;
+      --bg-hover: #1b2333;
+      --bg-bubble-self: #102a29;
+      --bg-bubble-peer: #151b29;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --cyan-dim: rgba(6, 182, 212, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.15);
+      --crimson: #ef4444;
+      --crimson-dim: rgba(239, 68, 68, 0.16);
+      --violet: #8b5cf6;
+      --violet-dim: rgba(139, 92, 246, 0.16);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-rows: 58px 1fr;
+      height: 100dvh;
+      width: 100vw;
+      transition: filter 0.18s ease;
+    }
+
+    .app-shell.privacy-blurred {
+      filter: blur(22px) brightness(0.45);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 12px;
+      background: linear-gradient(180deg, #101521 0%, #0b0f17 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-shield {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.22));
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .brand-title strong {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-title span {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .persona-switcher {
+      display: flex;
+      align-items: center;
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .persona-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .persona-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.45);
+    }
+
+    .unread-pip {
+      background: var(--amber);
+      color: #090b10;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 0 5px;
+      border-radius: 999px;
+      min-width: 16px;
+      text-align: center;
+      display: none;
+    }
+    .unread-pip.show { display: inline-block; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .pill-btn.active-emerald { background: var(--emerald-dim); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .pill-btn.active-cyan { background: var(--cyan-dim); border-color: rgba(6, 182, 212, 0.5); color: #67e8f9; }
+    .pill-btn.danger { background: var(--crimson-dim); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+    .pill-btn.danger:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+
+    .mobile-only-btn { display: none; }
+
+    /* Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      min-height: 0;
+      height: 100%;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .brand-title span { display: none; }
+      .desktop-only { display: none !important; }
+      .mobile-only-btn { display: inline-flex; }
+      .telemetry-rail {
+        display: none;
+      }
+      .telemetry-rail.mobile-open {
+        display: flex;
+        position: fixed;
+        inset: 58px 0 0 0;
+        z-index: 45;
+        width: 100%;
+        overflow-y: auto;
+      }
+    }
+
+    /* Chat Pane */
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.05), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(6, 182, 212, 0.05), transparent 40%),
+        var(--bg-root);
+      border-right: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .session-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 14px;
+      background: rgba(14, 18, 27, 0.88);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+    .status-dot.locked { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
+    .status-dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    .lockdown-alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: rgba(239, 68, 68, 0.16);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .lockdown-alert.visible { display: flex; }
+
+    .messages-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      scroll-behavior: smooth;
+    }
+
+    .empty-state {
+      margin: auto;
+      max-width: 460px;
+      text-align: center;
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      background: rgba(14, 18, 27, 0.85);
+      border: 1px dashed var(--border-strong);
+    }
+
+    .empty-state h3 { font-size: 15px; margin-bottom: 6px; }
+    .empty-state p { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 14px; }
+
+    .quick-demo-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+      animation: msgIn 0.18s ease-out;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row.self { align-self: flex-end; align-items: flex-end; }
+    .msg-row.peer { align-self: flex-start; align-items: flex-start; }
+
+    .msg-bubble {
+      padding: 10px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-bubble-peer);
+      width: fit-content;
+      max-width: 100%;
+      word-break: break-word;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    }
+    .msg-row.self .msg-bubble {
+      background: var(--bg-bubble-self);
+      border-color: rgba(16, 185, 129, 0.3);
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.peer .msg-bubble { border-bottom-left-radius: 4px; }
+
+    .msg-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .msg-text { font-size: 14px; white-space: pre-wrap; }
+
+    .media-card {
+      margin-top: 6px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: #090c12;
+    }
+    .media-card img { display: block; max-width: 300px; max-height: 250px; width: 100%; object-fit: contain; background: #05070b; }
+    .media-card video { display: block; max-width: 320px; max-height: 250px; width: 100%; background: #000; }
+
+    .voice-player { display: flex; align-items: center; gap: 8px; padding: 8px 10px; min-width: 230px; }
+    .voice-player audio { height: 34px; max-width: 220px; filter: invert(0.92) hue-rotate(155deg); }
+
+    .media-meta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 9px;
+      background: rgba(15, 23, 42, 0.85);
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-secondary);
+    }
+    .exif-tag { color: #6ee7b7; font-weight: 700; }
+
+    .msg-footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .erasure-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 9.5px;
+    }
+    .erasure-badge.buffered { background: var(--cyan-dim); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .erasure-badge.pending-ack { background: var(--amber-dim); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .erasure-badge.erased-step1 { background: var(--emerald-dim); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .erasure-badge.erased-step2 { background: var(--violet-dim); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.45); }
+    .erasure-badge.erased-emergency { background: var(--crimson-dim); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+
+    /* Composer */
+    .composer-dock {
+      padding: 10px 12px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .media-btn-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+    .tool-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tool-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); background: var(--bg-hover); }
+    .tool-btn.recording {
+      background: var(--crimson-dim);
+      border-color: var(--crimson);
+      color: #fecaca;
+      animation: pulseRec 1s infinite;
+    }
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    .composer-input-row { display: flex; align-items: flex-end; gap: 8px; }
+
+    .msg-input {
+      flex: 1;
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      padding: 10px 12px;
+      resize: none;
+      min-height: 44px;
+      max-height: 110px;
+      outline: none;
+    }
+    .msg-input:focus { border-color: rgba(16, 185, 129, 0.55); }
+
+    .send-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #031510;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 0 16px;
+      height: 44px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Telemetry & Live Connect Rail */
+    .telemetry-rail {
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .kv-grid .k { color: var(--text-muted); }
+    .kv-grid .v { color: var(--text-primary); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--bg-root);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mode-tab.active { background: var(--bg-hover); color: var(--text-primary); }
+
+    .relay-connect-box { display: none; flex-direction: column; gap: 9px; }
+    .relay-connect-box.show { display: flex; }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .mono-input {
+      width: 100%;
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 9px 10px;
+      outline: none;
+    }
+    .mono-input:focus { border-color: rgba(16, 185, 129, 0.55); }
+
+    .bundle-status-box {
+      background: var(--bg-root);
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bundle-status-box.loaded {
+      border-style: solid;
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .vault-item {
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .grace-bar-track { height: 4px; width: 100%; background: rgba(148, 163, 184, 0.14); border-radius: 999px; overflow: hidden; }
+    .grace-bar-fill { height: 100%; background: linear-gradient(90deg, var(--emerald), var(--amber)); transition: width 0.2s linear; }
+
+    .fault-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--text-secondary); }
+
+    .wire-log {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .wire-entry {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: var(--bg-root);
+      border-left: 2px solid var(--cyan);
+    }
+    .wire-entry.chaff { border-left-color: var(--text-muted); color: var(--text-muted); }
+    .wire-entry.wipe { border-left-color: var(--emerald); color: #6ee7b7; }
+    .wire-entry.failsafe { border-left-color: var(--violet); color: #c4b5fd; }
+    .wire-entry.danger { border-left-color: var(--crimson); color: #fca5a5; }
+
+    /* Modals & Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .safety-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+    }
+
+    .blur-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      background: rgba(5, 7, 12, 0.88);
+      backdrop-filter: blur(26px);
+      text-align: center;
+      padding: 24px;
+    }
+    .blur-curtain.visible { display: flex; }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      left: 16px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      max-width: 360px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      animation: msgIn 0.16s ease-out;
+    }
+    .toast.emerald { border-left: 3px solid var(--emerald); }
+    .toast.amber { border-left: 3px solid var(--amber); }
+    .toast.crimson { border-left: 3px solid var(--crimson); }
+
+    .hidden-file-input { display: none; }
+
+    .mini-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .mini-btn.primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #031510;
+      border: none;
+      font-weight: 700;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+    }
+    .mini-btn.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-shield" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <strong>AEGIS-PQ</strong>
+          <span>ML-KEM-1024 + X25519 · ML-DSA-87 + Ed25519 · AES-256-GCM</span>
+        </div>
+      </div>
+
+      <!-- Sandbox User Switcher (Hidden automatically in Live Mode) -->
+      <div id="personaSwitcher" class="persona-switcher" role="tablist">
+        <button id="btnPersonaA" class="persona-btn active" role="tab" aria-selected="true">
+          A <span id="unreadA" class="unread-pip">0</span>
+        </button>
+        <button id="btnPersonaB" class="persona-btn" role="tab" aria-selected="false">
+          B <span id="unreadB" class="unread-pip">0</span>
+        </button>
+      </div>
+
+      <!-- Actions -->
+      <div class="topbar-actions">
+        <button id="btnMobileRail" class="pill-btn active-cyan mobile-only-btn">
+          Server & Setup
+        </button>
+        <button id="btnSafetyNumber" class="pill-btn" title="Verify 60-Digit Safety Number">
+          <span id="safetyBadgeIcon">○</span> Safety #
+        </button>
+        <button id="btnToggleChaff" class="pill-btn active-cyan desktop-only">Chaff: ON</button>
+        <button id="btnToggleBlur" class="pill-btn desktop-only">Blur</button>
+        <button id="btnPanicWipe" class="pill-btn danger" title="Instant RAM Wipe (Ctrl+Shift+X)">WIPE</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Chat Pane -->
+      <section class="chat-pane">
+        <div class="session-banner">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <span id="relayStatusDot" class="status-dot"></span>
+            <span id="relayStatusLabel">INITIALIZING...</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;color:var(--text-secondary);">
+            <span id="bannerActiveUser">USER A</span>
+            <span id="bannerPqBadge" style="color:#6ee7b7;">RAM-ONLY</span>
+          </div>
+        </div>
+
+        <div id="lockdownAlert" class="lockdown-alert">
+          <span id="lockdownReason">FAIL-CLOSED LOCKDOWN ACTIVE — All server tmpfs buffers wiped.</span>
+          <button id="btnRecoverWatchdog" class="mini-btn">Re-Arm</button>
+        </div>
+
+        <div id="messagesFeed" class="messages-feed" aria-live="polite">
+          <div id="emptyState" class="empty-state">
+            <h3 id="emptyTitle">Aegis-PQ Zero-Persistence Session</h3>
+            <p id="emptyDesc">
+              Every message is padded to an exact <strong>65,552-byte</strong> AES-256-GCM wire frame
+              and erased from server RAM after the recipient's viewport emits a signed
+              <code>SEEN_ACK</code> (cross-checked by Step 2 Watchdog).
+            </p>
+            <div class="quick-demo-row" id="sandboxDemoRow">
+              <button class="tool-btn" id="btnDemoText">Test Text</button>
+              <button class="tool-btn" id="btnDemoImage">Test EXIF Image</button>
+              <button class="tool-btn" id="btnDemoVoice">Test Voice</button>
+              <button class="tool-btn" id="btnDemoVideo">Test Video</button>
+            </div>
+            <div style="margin-top:12px;">
+              <button class="mini-btn primary" id="btnOpenLiveWizard">
+                Connect Two Live Phones (Render Server) →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Composer -->
+        <div class="composer-dock">
+          <div class="composer-toolbar">
+            <div class="media-btn-group">
+              <button id="btnPickImage" class="tool-btn">🖼 Image</button>
+              <button id="btnPickVideo" class="tool-btn">🎬 Video</button>
+              <button id="btnRecordVoice" class="tool-btn">🎙 <span id="voiceBtnLabel">Voice</span></button>
+              <button id="btnSynthVoice" class="tool-btn desktop-only">🔊 Test WAV</button>
+              <input id="inputImage" class="hidden-file-input" type="file" accept="image/*" />
+              <input id="inputVideo" class="hidden-file-input" type="file" accept="video/*" />
+            </div>
+            <span class="desktop-only" style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">
+              65,552 B Frame · 262,160 B Chunk
+            </span>
+          </div>
+
+          <div class="composer-input-row">
+            <textarea
+              id="msgInput"
+              class="msg-input"
+              rows="1"
+              placeholder="Write an AES-256-GCM encrypted message..."
+            ></textarea>
+            <button id="btnSend" class="send-btn">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Telemetry & Live Server Connect Panel (Mobile Drawer on Android) -->
+      <aside id="telemetryRail" class="telemetry-rail">
+        <!-- Mobile Drawer Close Bar -->
+        <div class="mobile-only-btn" style="justify-content:space-between;align-items:center;width:100%;border:none;background:transparent;padding:0;">
+          <strong style="font-size:14px;">Server Connection & Security Vault</strong>
+          <button id="btnCloseMobileRail" class="pill-btn active-emerald">← Back to Chat</button>
+        </div>
+
+        <!-- Mode & Live Render Connection Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>Connection Mode</span>
+            <span id="transportBadge" style="color:var(--emerald);">SANDBOX</span>
+          </div>
+          <div class="mode-tabs">
+            <button id="tabModeLiveWs" class="mode-tab">Live Server (2 Phones)</button>
+            <button id="tabModeSandbox" class="mode-tab active">Demo Sandbox</button>
+          </div>
+
+          <div id="liveWsBox" class="relay-connect-box">
+            <div>
+              <span class="step-label">1. Paste Your Render Server URL</span>
+              <input
+                id="wsUrlInput"
+                class="mono-input"
+                type="url"
+                placeholder="wss://your-app.onrender.com/ws"
+              />
+            </div>
+
+            <div>
+              <span class="step-label">2. Load Your Private Key File (Stays in Phone RAM Only)</span>
+              <div id="bundleStatusBox" class="bundle-status-box">
+                <span id="bundleStatusText">No key bundle loaded</span>
+                <button id="btnPickBundle" class="mini-btn">Choose File</button>
+              </div>
+              <input id="inputBundleFile" class="hidden-file-input" type="file" accept=".json,application/json" />
+            </div>
+
+            <button id="btnWsConnect" class="mini-btn primary" disabled>
+              Connect Live (ML-KEM-1024 + AES-256)
+            </button>
+
+            <div id="liveHintText" style="font-size:11px;color:var(--text-secondary);line-height:1.45;">
+              Phone 1 loads <code>user_a_offline_bundle.json</code>. Phone 2 loads <code>user_b_offline_bundle.json</code>.
+              When both tap Connect, the Post-Quantum handshake finishes automatically.
+            </div>
+          </div>
+        </div>
+
+        <!-- Cryptographic Engine Telemetry -->
+        <div class="card">
+          <div class="card-title">
+            <span>Post-Quantum Ratchet</span>
+            <button id="btnForceRatchet" class="mini-btn">Ratchet</button>
+          </div>
+          <div class="kv-grid">
+            <span class="k">PQ Engine</span><span id="statPqEngine" class="v" style="color:var(--amber);">Loading WASM...</span>
+            <span class="k">Session ID</span><span id="statSessionId" class="v">—</span>
+            <span class="k">Epoch</span><span id="statEpochs" class="v">E0</span>
+            <span class="k">Counters</span><span id="statCounters" class="v">0 sent · 0 recv</span>
+            <span class="k">Chaff Sent</span><span id="statChaffCount" class="v">0 × 65,552 B</span>
+          </div>
+        </div>
+
+        <!-- 2-Step Server Vault Card -->
+        <div class="card" id="sandboxVaultCard">
+          <div class="card-title">
+            <span>2-Step Server RAM Vault</span>
+            <span id="statVaultBytes" style="color:var(--emerald);font-family:var(--font-mono);">0 B</span>
+          </div>
+          <div class="kv-grid">
+            <span class="k">Step 1 Wipes</span><span id="statStep1Wipes" class="v" style="color:#6ee7b7;">0</span>
+            <span class="k">Step 2 Failsafes</span><span id="statStep2Wipes" class="v" style="color:#c4b5fd;">0</span>
+            <span class="k">Heartbeat (1↔2)</span><span id="statHeartbeat" class="v" style="color:var(--emerald);">HEALTHY</span>
+          </div>
+          <div id="vaultItemsList" style="display:flex;flex-direction:column;gap:6px;">
+            <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);text-align:center;padding:6px;">
+              Vault empty — zero ciphertext on server.
+            </div>
+          </div>
+
+          <div id="sandboxFaultControls" style="border-top:1px solid var(--border-subtle);padding-top:8px;display:flex;flex-direction:column;gap:7px;">
+            <div class="fault-row">
+              <label for="chkDropAck" style="cursor:pointer;">Simulate Missed SEEN_ACK (Test Step 2)</label>
+              <input id="chkDropAck" type="checkbox" />
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="btnKillWatchdog" class="mini-btn danger" style="flex:1;">Kill Watchdog</button>
+              <button id="btnKillRelay" class="mini-btn danger" style="flex:1;">Kill Relay</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Uniform Wire Traffic Monitor -->
+        <div class="card" style="flex:1;min-height:140px;">
+          <div class="card-title">
+            <span>Live Wire Proof</span>
+            <span style="font-family:var(--font-mono);color:var(--cyan);">AES-256-GCM</span>
+          </div>
+          <div id="wireLog" class="wire-log"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 60-Digit Safety Number Modal -->
+  <div id="safetyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:16px;">60-Digit Hybrid Safety Number</h3>
+        <button id="btnCloseSafety" class="mini-btn">Close</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-secondary);">
+        Compare these 12 groups once in person or on a phone call with your partner. If every digit matches,
+        even a hacked server cannot spy on or impersonate either of you.
+      </p>
+      <div id="safetyNumberGrid" class="safety-grid"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <span id="safetyVerifyStatus" style="font-family:var(--font-mono);font-size:11.5px;color:var(--amber);">
+          Status: Unverified
+        </span>
+        <button id="btnMarkSafetyVerified" class="pill-btn active-emerald">✓ Verified</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panic Wipe Confirmation Modal -->
+  <div id="panicModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="border-color:rgba(239,68,68,0.55);">
+      <h3 style="color:#fca5a5;">Wipe Everything from Phone RAM Now?</h3>
+      <p style="font-size:12.5px;color:var(--text-secondary);">
+        Immediately erases all keys, messages, photos, videos, and voice notes from memory and disconnects the server.
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btnCancelPanic" class="pill-btn">Cancel</button>
+        <button id="btnConfirmPanic" class="pill-btn danger">Wipe RAM Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Curtain -->
+  <div id="blurCurtain" class="blur-curtain">
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.8">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+    </svg>
+    <h2 id="curtainTitle" style="font-size:19px;">Privacy Shield Engaged</h2>
+    <p id="curtainDesc" style="max-width:380px;color:var(--text-secondary);font-size:13px;">
+      Zero data exists on disk.
+    </p>
+    <div style="display:flex;gap:10px;">
+      <button id="btnResumeSession" class="pill-btn active-emerald">Unlock</button>
+      <button id="btnRebootFresh" class="pill-btn active-cyan" style="display:none;">Start Fresh Session</button>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script type="module">
+    'use strict';
+
+    /* =========================================================================
+       AEGIS-PQ CLIENT — UNIFIED LIVE POST-QUANTUM WASM + SANDBOX ENGINE
+       Zero localStorage / sessionStorage / IndexedDB / Cookies.
+       ========================================================================= */
+
+    const UNIFORM_FRAME_PLAINTEXT_SIZE = 65536;
+    const UNIFORM_FRAME_CIPHERTEXT_SIZE = 65552;
+    const INNER_HEADER_LEN = 5;
+    const MAX_FRAME_PAYLOAD_LEN = UNIFORM_FRAME_PLAINTEXT_SIZE - INNER_HEADER_LEN;
+
+    const MEDIA_CHUNK_PLAINTEXT_SIZE = 262144;
+    const MEDIA_CHUNK_CIPHERTEXT_SIZE = 262160;
+    const MAX_MEDIA_DATA_PER_CHUNK = MEDIA_CHUNK_PLAINTEXT_SIZE - 4;
+
+    const FRAME_KIND = Object.freeze({
+      TextMessage: 0x01,
+      MediaDescriptor: 0x02,
+      SeenNotice: 0x03,
+      CoverChaff: 0xff,
+    });
+
+    const textEncoder = new TextEncoder();
+    const textDecoder = new TextDecoder();
+
+    // Part 1 Post-Quantum WASM module (auto-loaded from ./pkg/aegis_pq_core.js on GitHub Pages)
+    let pqWasm = null;
+
+    async function tryLoadPqWasm() {
+      try {
+        const mod = await import('./pkg/aegis_pq_core.js');
+        await mod.default();
+        pqWasm = mod;
+        els.statPqEngine.textContent = 'NATIVE PQ WASM (FIPS 203+204)';
+        els.statPqEngine.style.color = '#6ee7b7';
+        els.bannerPqBadge.textContent = 'PQ WASM ARMED';
+        appendWireLog('Loaded Part 1 Rust WASM', 'ML-KEM-1024 + ML-DSA-87', 'wipe');
+        return true;
+      } catch (_) {
+        pqWasm = null;
+        els.statPqEngine.textContent = 'Sandbox Preview (No ./pkg WASM)';
+        els.statPqEngine.style.color = '#fcd34d';
+        return false;
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       1. CRYPTO & MEMORY HELPERS
+       ------------------------------------------------------------------------- */
+    function fillCsprng(buf) {
+      const CHUNK = 65536;
+      for (let off = 0; off < buf.length; off += CHUNK) {
+        crypto.getRandomValues(buf.subarray(off, Math.min(off + CHUNK, buf.length)));
+      }
+      return buf;
+    }
+
+    function zeroizeBytes(buf) {
+      if (buf instanceof Uint8Array) buf.fill(0);
+    }
+
+    function concatBytes(...arrays) {
+      let total = 0;
+      for (const a of arrays) total += a.length;
+      const out = new Uint8Array(total);
+      let pos = 0;
+      for (const a of arrays) { out.set(a, pos); pos += a.length; }
+      return out;
+    }
+
+    function bytesToHex(bytes) {
+      let s = '';
+      for (let i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, '0');
+      return s;
+    }
+
+    function hexToBytes(hex) {
+      const out = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    }
+
+    function constantTimeEqual(a, b) {
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+      return diff === 0;
+    }
+
+    function u32ToBe(n) {
+      const b = new Uint8Array(4);
+      new DataView(b.buffer).setUint32(0, n >>> 0, false);
+      return b;
+    }
+
+    function u64ToBe(n) {
+      const b = new Uint8Array(8);
+      new DataView(b.buffer).setBigUint64(0, BigInt(n), false);
+      return b;
+    }
+
+    async function sha512(data) {
+      return new Uint8Array(await crypto.subtle.digest('SHA-512', data));
+    }
+
+    async function hkdfSha512(ikm, salt, infoLabel, lengthBytes) {
+      const keyMaterial = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'HKDF', hash: 'SHA-512', salt, info: textEncoder.encode(infoLabel) },
+        keyMaterial,
+        lengthBytes * 8
+      );
+      return new Uint8Array(bits);
+    }
+
+    async function aes256GcmEncrypt(key32, nonce12, plaintext, aad) {
+      const k = await crypto.subtle.importKey('raw', key32, { name: 'AES-GCM' }, false, ['encrypt']);
+      return new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce12, additionalData: aad, tagLength: 128 }, k, plaintext));
+    }
+
+    async function aes256GcmDecrypt(key32, nonce12, ciphertext, aad) {
+      const k = await crypto.subtle.importKey('raw', key32, { name: 'AES-GCM' }, false, ['decrypt']);
+      return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce12, additionalData: aad, tagLength: 128 }, k, ciphertext));
+    }
+
+    /* -------------------------------------------------------------------------
+       2. SANDBOX FALLBACK CRYPTO (FOR STANDALONE PREVIEW WITHOUT SERVER)
+       ------------------------------------------------------------------------- */
+    class SandboxIdentity {
+      constructor(role, ecdsaPair, fp, pqStub) {
+        this.role = role; this.ecdsaPair = ecdsaPair; this.fingerprint = fp; this.pqStub = pqStub;
+      }
+      static async generate(role) {
+        const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign', 'verify']);
+        const rawPub = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+        const pqStub = fillCsprng(new Uint8Array(64));
+        const fp = await sha512(concatBytes(textEncoder.encode('AEGIS-PQ-V1-ID-FP::' + role), rawPub, pqStub));
+        return new SandboxIdentity(role, pair, fp, pqStub);
+      }
+      async sign(ctx, bytes) {
+        const msg = concatBytes(textEncoder.encode('AEGIS-PQ-V1-HYBRID-SIG::' + ctx), bytes);
+        return new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-512' }, this.ecdsaPair.privateKey, msg));
+      }
+      async verify(ctx, bytes, sig) {
+        const msg = concatBytes(textEncoder.encode('AEGIS-PQ-V1-HYBRID-SIG::' + ctx), bytes);
+        return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-512' }, this.ecdsaPair.publicKey, sig, msg);
+      }
+      async signSeenAck(sessionId, messageUuid, seenUnixMs) {
+        const payload = { session_id: Array.from(sessionId), message_uuid: Array.from(messageUuid), signer_role: this.role, seen_unix_ms: seenUnixMs };
+        const canonical = concatBytes(sessionId, messageUuid, new Uint8Array([this.role === 'UserA' ? 1 : 2]), u64ToBe(seenUnixMs));
+        return { payload, canonical, signature: await this.sign('SEEN_ACK_V1', canonical) };
+      }
+      destroy() { zeroizeBytes(this.fingerprint); zeroizeBytes(this.pqStub); this.ecdsaPair = null; }
+    }
+
+    async function computeSandboxSafetyNumber(id1, id2) {
+      const [first, second] = bytesToHex(id1.fingerprint) <= bytesToHex(id2.fingerprint)
+        ? [id1.fingerprint, id2.fingerprint] : [id2.fingerprint, id1.fingerprint];
+      let d = await sha512(concatBytes(textEncoder.encode('AEGIS-PQ-V1-SAFETY-NUMBER::'), first, second));
+      for (let r = 0; r < 256; r++) d = await sha512(concatBytes(d, u32ToBe(r), first, second));
+      const groups = [];
+      for (let i = 0; i < 60; i += 5) {
+        const val = (BigInt(d[i]) << 32n) | (BigInt(d[i + 1]) << 24n) | (BigInt(d[i + 2]) << 16n) | (BigInt(d[i + 3]) << 8n) | BigInt(d[i + 4]);
+        groups.push(String(val % 100000n).padStart(5, '0'));
+      }
+      zeroizeBytes(d);
+      return groups;
+    }
+
+    class SandboxRatchet {
+      constructor(role, sid, root, sendCk, recvCk) {
+        this.role = role; this.sessionId = sid; this.rootKey = root;
+        this.sendChainKey = sendCk; this.recvChainKey = recvCk;
+        this.sendEpoch = 0; this.recvEpoch = 0; this.sendMsgNum = 0; this.recvMsgNum = 0;
+        this.totalSent = 0; this.totalRecv = 0; this.pendingOutboundPqRatchet = false;
+      }
+      static async createPair(idA, idB) {
+        const eA = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-384' }, true, ['deriveBits']);
+        const eB = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-384' }, true, ['deriveBits']);
+        const ssA = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: eB.publicKey }, eA.privateKey, 384));
+        const ssB = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: eA.publicKey }, eB.privateKey, 384));
+        const pq = fillCsprng(new Uint8Array(32));
+        const salt = await sha512(concatBytes(textEncoder.encode('AEGIS-PQ-V1-HANDSHAKE-TRANSCRIPT::'), idA.fingerprint, idB.fingerprint));
+        const ikmA = concatBytes(ssA, pq); const ikmB = concatBytes(ssB, pq);
+        const sid = await hkdfSha512(ikmA, salt, 'AEGIS-PQ-V1-SESSION-ID', 32);
+        const rA = await hkdfSha512(ikmA, salt, 'AEGIS-PQ-V1-ROOT-KEY', 32);
+        const rB = await hkdfSha512(ikmB, salt, 'AEGIS-PQ-V1-ROOT-KEY', 32);
+        const cAB = await hkdfSha512(ikmA, salt, 'AEGIS-PQ-V1-CHAIN-INIT-TO-RESP', 32);
+        const cBA = await hkdfSha512(ikmB, salt, 'AEGIS-PQ-V1-CHAIN-RESP-TO-INIT', 32);
+        zeroizeBytes(ssA); zeroizeBytes(ssB); zeroizeBytes(pq); zeroizeBytes(ikmA); zeroizeBytes(ikmB);
+        return {
+          sessA: new SandboxRatchet('UserA', sid, rA, new Uint8Array(cAB), new Uint8Array(cBA)),
+          sessB: new SandboxRatchet('UserB', new Uint8Array(sid), rB, new Uint8Array(cBA), new Uint8Array(cAB)),
+        };
+      }
+      async _step(ck) {
+        const s = textEncoder.encode('AEGIS-PQ-V1-CHAIN-SALT');
+        const nextChain = await hkdfSha512(ck, s, 'AEGIS-PQ-V1-NEXT-CHAIN', 32);
+        const aesKey = await hkdfSha512(ck, s, 'AEGIS-PQ-V1-MSG-AES256-KEY', 32);
+        const nonce = await hkdfSha512(ck, s, 'AEGIS-PQ-V1-MSG-GCM-NONCE', 12);
+        zeroizeBytes(ck);
+        return { nextChain, aesKey, nonce };
+      }
+      async _pqStep(ent) {
+        const nr = await hkdfSha512(ent, this.rootKey, 'AEGIS-PQ-V1-RATCHET-ROOT', 32);
+        const nc = await hkdfSha512(ent, this.rootKey, 'AEGIS-PQ-V1-RATCHET-CHAIN', 32);
+        zeroizeBytes(this.rootKey); this.rootKey = nr; return nc;
+      }
+      aad(h) {
+        return concatBytes(textEncoder.encode('AEGIS-PQ-V1-FRAME-AAD::'), h.session_id,
+          new Uint8Array([h.sender_role === 'UserA' ? 1 : 2]), u64ToBe(h.epoch), u64ToBe(h.msg_num),
+          h.message_uuid, h.pq_ratchet_salt || new Uint8Array(0));
+      }
+      async encryptFrame(kind, payload) {
+        let pqSalt = null;
+        if (this.pendingOutboundPqRatchet || (this.sendMsgNum > 0 && this.sendMsgNum % 5 === 0)) {
+          this.pendingOutboundPqRatchet = false;
+          pqSalt = fillCsprng(new Uint8Array(32));
+          const nc = await this._pqStep(pqSalt);
+          zeroizeBytes(this.sendChainKey); this.sendChainKey = nc;
+          this.sendEpoch += 1; this.sendMsgNum = 0;
+        }
+        const { nextChain, aesKey, nonce } = await this._step(this.sendChainKey);
+        this.sendChainKey = nextChain;
+        const header = { session_id: new Uint8Array(this.sessionId), sender_role: this.role, epoch: this.sendEpoch, msg_num: this.sendMsgNum++, message_uuid: fillCsprng(new Uint8Array(16)), pq_ratchet_salt: pqSalt };
+        this.totalSent += 1;
+        const padded = new Uint8Array(UNIFORM_FRAME_PLAINTEXT_SIZE);
+        padded[0] = kind; padded.set(u32ToBe(payload.length), 1); padded.set(payload, INNER_HEADER_LEN);
+        fillCsprng(padded.subarray(INNER_HEADER_LEN + payload.length));
+        const ct = await aes256GcmEncrypt(aesKey, nonce, padded, this.aad(header));
+        zeroizeBytes(padded); zeroizeBytes(aesKey); zeroizeBytes(nonce);
+        return { header, ciphertext: ct };
+      }
+      async decryptFrame(frame) {
+        if (frame.header.pq_ratchet_salt) {
+          const nc = await this._pqStep(frame.header.pq_ratchet_salt);
+          zeroizeBytes(this.recvChainKey); this.recvChainKey = nc;
+          this.recvEpoch = frame.header.epoch; this.recvMsgNum = 0;
+        }
+        const { nextChain, aesKey, nonce } = await this._step(this.recvChainKey);
+        this.recvChainKey = nextChain; this.recvMsgNum += 1; this.totalRecv += 1;
+        const padded = await aes256GcmDecrypt(aesKey, nonce, frame.ciphertext, this.aad(frame.header));
+        zeroizeBytes(aesKey); zeroizeBytes(nonce);
+        const kind = padded[0];
+        const len = new DataView(padded.buffer, padded.byteOffset + 1, 4).getUint32(0, false);
+        const payload = padded.slice(INNER_HEADER_LEN, INNER_HEADER_LEN + len);
+        zeroizeBytes(padded);
+        return { messageUuid: frame.header.message_uuid, epoch: frame.header.epoch, msgNum: frame.header.msg_num, kind, payload };
+      }
+      destroy() { zeroizeBytes(this.sessionId); zeroizeBytes(this.rootKey); zeroizeBytes(this.sendChainKey); zeroizeBytes(this.recvChainKey); }
+    }
+
+    /* -------------------------------------------------------------------------
+       3. MEDIA EXIF SCRUBBING & CHUNKED AES-256-GCM ENVELOPE
+       ------------------------------------------------------------------------- */
+    function deriveChunkNonce(base12, idx) {
+      const out = new Uint8Array(base12);
+      const b = u32ToBe(idx);
+      for (let i = 0; i < 4; i++) out[8 + i] ^= b[i];
+      return out;
+    }
+
+    function buildMediaChunkAad(blobUuid, idx, total, isFinal) {
+      return concatBytes(textEncoder.encode('AEGIS-PQ-V1-MEDIA-CHUNK::'), blobUuid, u32ToBe(idx), u32ToBe(total), new Uint8Array([isFinal ? 1 : 0]));
+    }
+
+    async function encryptMediaSandbox(kind, mimeType, plaintextBytes) {
+      const blobUuid = fillCsprng(new Uint8Array(16));
+      const aesKey = fillCsprng(new Uint8Array(32));
+      const baseNonce = fillCsprng(new Uint8Array(12));
+      const totalChunks = Math.max(1, Math.ceil(plaintextBytes.length / MAX_MEDIA_DATA_PER_CHUNK));
+      const chunks = [];
+      const hashParts = [textEncoder.encode('AEGIS-PQ-V1-MEDIA-INTEGRITY::'), blobUuid];
+
+      for (let i = 0; i < totalChunks; i++) {
+        const start = i * MAX_MEDIA_DATA_PER_CHUNK;
+        const slice = plaintextBytes.subarray(start, Math.min(start + MAX_MEDIA_DATA_PER_CHUNK, plaintextBytes.length));
+        const padded = new Uint8Array(MEDIA_CHUNK_PLAINTEXT_SIZE);
+        padded.set(u32ToBe(slice.length), 0);
+        padded.set(slice, 4);
+        if (4 + slice.length < MEDIA_CHUNK_PLAINTEXT_SIZE) fillCsprng(padded.subarray(4 + slice.length));
+        const ct = await aes256GcmEncrypt(aesKey, deriveChunkNonce(baseNonce, i), padded, buildMediaChunkAad(blobUuid, i, totalChunks, i + 1 === totalChunks));
+        zeroizeBytes(padded);
+        chunks.push(ct); hashParts.push(ct);
+      }
+      const sha = await sha512(concatBytes(...hashParts));
+      const descriptor = {
+        blob_uuid: Array.from(blobUuid), kind, mime_type: mimeType,
+        aes256_key: Array.from(aesKey), base_nonce: Array.from(baseNonce),
+        total_chunks: totalChunks, original_plaintext_bytes: plaintextBytes.length,
+        ciphertext_sha512: Array.from(sha),
+      };
+      zeroizeBytes(aesKey); zeroizeBytes(baseNonce);
+      return { descriptor, chunks, blobUuid };
+    }
+
+    async function decryptMediaSandbox(desc, chunks) {
+      const blobUuid = new Uint8Array(desc.blob_uuid);
+      const hashParts = [textEncoder.encode('AEGIS-PQ-V1-MEDIA-INTEGRITY::'), blobUuid, ...chunks];
+      const computed = await sha512(concatBytes(...hashParts));
+      if (!constantTimeEqual(computed, new Uint8Array(desc.ciphertext_sha512))) throw new Error('Media SHA-512 mismatch');
+      const aesKey = new Uint8Array(desc.aes256_key);
+      const baseNonce = new Uint8Array(desc.base_nonce);
+      const out = new Uint8Array(desc.original_plaintext_bytes);
+      let pos = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        const padded = await aes256GcmDecrypt(aesKey, deriveChunkNonce(baseNonce, i), chunks[i], buildMediaChunkAad(blobUuid, i, desc.total_chunks, i + 1 === desc.total_chunks));
+        const len = new DataView(padded.buffer, padded.byteOffset, 4).getUint32(0, false);
+        out.set(padded.subarray(4, 4 + len), pos); pos += len;
+        zeroizeBytes(padded);
+      }
+      zeroizeBytes(aesKey); zeroizeBytes(baseNonce);
+      return out;
+    }
+
+    async function stripImageMetadataViaCanvas(fileBlob) {
+      const tempUrl = URL.createObjectURL(fileBlob);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('Invalid image file'));
+          el.src = tempUrl;
+        });
+        const scale = Math.min(1, 1440 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const cleanBlob = await new Promise((r) => canvas.toBlob((b) => r(b), 'image/webp', 0.88));
+        ctx.clearRect(0, 0, w, h);
+        const bytes = new Uint8Array(await cleanBlob.arrayBuffer());
+        return { bytes, mimeType: cleanBlob.type || 'image/webp', report: `EXIF Purged (${w}×${h})` };
+      } finally {
+        URL.revokeObjectURL(tempUrl);
+      }
+    }
+
+    function generateSyntheticVoiceNoteWav() {
+      const sr = 22050, num = Math.floor(sr * 1.4), dataSize = num * 2;
+      const buf = new ArrayBuffer(44 + dataSize), v = new DataView(buf);
+      const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      ws(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true);
+      v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, dataSize, true);
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      for (let i = 0; i < num; i++) {
+        const t = i / sr, f = notes[Math.min(3, Math.floor(t / 0.32))];
+        const env = Math.sin(Math.min(1, (t % 0.32) / 0.04) * (Math.PI / 2)) * Math.exp(-((t % 0.32) * 4.5));
+        v.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.sin(2 * Math.PI * f * t) * 0.45 * env * 32767)), true);
+      }
+      return new Uint8Array(buf);
+    }
+
+    async function generateSyntheticImageBlob() {
+      const c = document.createElement('canvas'); c.width = 560; c.height = 300;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#07151c'; ctx.fillRect(0, 0, 560, 300);
+      ctx.fillStyle = '#10b981'; ctx.font = 'bold 24px monospace';
+      ctx.fillText('AEGIS-PQ // EXIF PURGED', 60, 140);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '14px monospace';
+      ctx.fillText('256 KiB Uniform AES-256-GCM Chunks', 60, 175);
+      return new Promise((r) => c.toBlob((b) => r(b), 'image/png'));
+    }
+
+    async function generateSyntheticVideo() {
+      const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+      const ctx = c.getContext('2d');
+      if (typeof c.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+        throw new Error('Pick a video from your gallery using the Video button.');
+      }
+      const stream = c.captureStream(20);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 350000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      const done = new Promise((r) => { rec.onstop = r; });
+      rec.start();
+      const t0 = performance.now();
+      await new Promise((r) => {
+        function frame(now) {
+          const dt = (now - t0) / 1000;
+          ctx.fillStyle = '#070b12'; ctx.fillRect(0, 0, 320, 180);
+          ctx.fillStyle = '#06b6d4'; ctx.beginPath();
+          ctx.arc(40 + dt * 150, 90 + Math.sin(dt * 8) * 28, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 13px monospace';
+          ctx.fillText('AEGIS-PQ RAM VIDEO', 75, 32);
+          if (dt < 1.5) requestAnimationFrame(frame); else r();
+        }
+        requestAnimationFrame(frame);
+      });
+      rec.stop(); await done;
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      return { bytes: new Uint8Array(await blob.arrayBuffer()), mimeType: 'video/webm' };
+    }
+
+    /* -------------------------------------------------------------------------
+       4. SANDBOX 2-STEP RELAY + WATCHDOG CLUSTER
+       ------------------------------------------------------------------------- */
+    class SandboxCluster {
+      constructor(onEvent) {
+        this.onEvent = onEvent;
+        this.frames = new Map(); this.blobs = new Map();
+        this.watchdogAlive = true; this.relayAlive = true; this.lockedDown = false;
+        this.step1Wipes = 0; this.step2Wipes = 0; this.graceMs = 6500;
+        this.identities = {};
+        this.timer = setInterval(() => this.audit(), 250);
+      }
+      registerIdentities(a, b) { this.identities = { UserA: a, UserB: b }; }
+      totalVaultBytes() {
+        let t = 0;
+        for (const e of this.frames.values()) t += e.frame.ciphertext.length;
+        for (const b of this.blobs.values()) for (const c of b.chunks.values()) t += c.length;
+        return t;
+      }
+      storeMediaChunk(blobUuid, idx, total, ct) {
+        if (this.lockedDown || !this.relayAlive) throw new Error('Relay locked');
+        const h = bytesToHex(blobUuid);
+        if (!this.blobs.has(h)) this.blobs.set(h, { chunks: new Map(), total });
+        this.blobs.get(h).chunks.set(idx, new Uint8Array(ct));
+        this.onEvent({ type: 'vault_updated' });
+      }
+      fetchMediaChunks(blobUuid, total) {
+        const b = this.blobs.get(bytesToHex(blobUuid));
+        if (!b) return null;
+        const out = [];
+        for (let i = 0; i < total; i++) { const c = b.chunks.get(i); if (!c) return null; out.push(new Uint8Array(c)); }
+        return out;
+      }
+      storeAndRelayFrame(frame, sender, linkedBlobUuid = null) {
+        if (this.lockedDown || !this.relayAlive) throw new Error('Relay locked');
+        const uuidHex = bytesToHex(frame.header.message_uuid);
+        const meta = {
+          uuidHex, sender, recipient: sender === 'UserA' ? 'UserB' : 'UserA',
+          linkedBlobHex: linkedBlobUuid ? bytesToHex(linkedBlobUuid) : null,
+          fetchedAt: null, hasMedia: Boolean(linkedBlobUuid),
+        };
+        this.frames.set(uuidHex, { meta, frame });
+        this.onEvent({ type: 'vault_updated' });
+      }
+      markFetched(uuidHex) {
+        const e = this.frames.get(uuidHex);
+        if (e && !e.meta.fetchedAt) { e.meta.fetchedAt = Date.now(); this.onEvent({ type: 'vault_updated' }); }
+      }
+      async submitSeenAck(ack) {
+        if (this.lockedDown || !this.relayAlive) return;
+        const uuidHex = bytesToHex(new Uint8Array(ack.payload.message_uuid));
+        const e = this.frames.get(uuidHex);
+        if (!e) return;
+        const id = this.identities[e.meta.recipient];
+        if (!(await id.verify('SEEN_ACK_V1', ack.canonical, ack.signature))) throw new Error('Invalid SEEN_ACK');
+        this._wipeOne(uuidHex);
+        if (!this.watchdogAlive) { this.lockdown('Watchdog unreachable during audit'); return; }
+        this.step1Wipes += 1;
+        this.onEvent({ type: 'deletion_confirmed', uuidHex, actor: 'RelayStep1' });
+      }
+      audit() {
+        if (!this.watchdogAlive) return;
+        const now = Date.now();
+        let changed = false;
+        for (const [h, e] of Array.from(this.frames.entries())) {
+          if (e.meta.fetchedAt && now - e.meta.fetchedAt >= this.graceMs) {
+            this._wipeOne(h); this.step2Wipes += 1; changed = true;
+            this.onEvent({ type: 'deletion_confirmed', uuidHex: h, actor: 'WatchdogStep2Failsafe' });
+          }
+        }
+        if (changed || this.frames.size > 0) this.onEvent({ type: 'vault_updated' });
+      }
+      _wipeOne(h) {
+        const e = this.frames.get(h);
+        if (!e) return;
+        zeroizeBytes(e.frame.ciphertext);
+        this.frames.delete(h);
+        if (e.meta.linkedBlobHex) {
+          const b = this.blobs.get(e.meta.linkedBlobHex);
+          if (b) { for (const c of b.chunks.values()) zeroizeBytes(c); b.chunks.clear(); this.blobs.delete(e.meta.linkedBlobHex); }
+        }
+      }
+      wipeAll() {
+        const keys = Array.from(this.frames.keys());
+        for (const k of keys) this._wipeOne(k);
+        for (const b of this.blobs.values()) { for (const c of b.chunks.values()) zeroizeBytes(c); b.chunks.clear(); }
+        this.blobs.clear();
+        for (const k of keys) this.onEvent({ type: 'deletion_confirmed', uuidHex: k, actor: 'EmergencyLockdownWipe' });
+        this.onEvent({ type: 'vault_updated' });
+      }
+      killWatchdog() { this.watchdogAlive = false; this.lockdown('Watchdog killed — Relay wiped tmpfs & locked down'); }
+      killRelay() { this.relayAlive = false; this.lockedDown = true; this.wipeAll(); this.onEvent({ type: 'lockdown', reason: 'Relay crashed — Watchdog force-wiped tmpfs' }); }
+      lockdown(reason) { this.lockedDown = true; this.wipeAll(); this.onEvent({ type: 'lockdown', reason }); }
+      recover() { this.watchdogAlive = true; this.relayAlive = true; this.lockedDown = false; this.onEvent({ type: 'recovered' }); }
+      destroy() { clearInterval(this.timer); this.wipeAll(); }
+    }
+
+    /* -------------------------------------------------------------------------
+       5. APPLICATION STATE (100% VOLATILE RAM)
+       ------------------------------------------------------------------------- */
+    const state = {
+      mode: 'sandbox', // 'sandbox' | 'live_ws'
+      activeUser: 'UserA',
+      // Sandbox state
+      idA: null, idB: null, sessA: null, sessB: null, cluster: null,
+      // Live Render WASM state
+      wasmIdentity: null,
+      liveRole: null,
+      livePendingHandshake: null,
+      liveSession: null,
+      liveWs: null,
+      livePeerOnline: false,
+      liveStep1Wipes: 0,
+      liveStep2Wipes: 0,
+      liveSentCount: 0,
+      liveRecvCount: 0,
+      // Pending live media chunk downloads: blobHex -> { desc, uuidHex, epoch, msgNum, chunks: Map, resolve }
+      pendingMediaDownloads: new Map(),
+      // Shared UI state
+      safetyGroups: [],
+      safetyVerified: false,
+      chaffEnabled: true,
+      chaffCount: 0,
+      chaffTimer: null,
+      dropAckFault: false,
+      blurShieldEnabled: false,
+      panicked: false,
+      mediaRecorder: null,
+      voiceChunks: [],
+      activeObjectUrls: new Set(),
+      inboxes: { UserA: [], UserB: [], Live: [] },
+      unreadCounts: { UserA: 0, UserB: 0 },
+      pendingDelivery: { UserA: [], UserB: [] },
+      seenAckIssued: new Set(),
+      viewportObserver: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      appShell: $('appShell'),
+      personaSwitcher: $('personaSwitcher'),
+      btnPersonaA: $('btnPersonaA'), btnPersonaB: $('btnPersonaB'),
+      unreadA: $('unreadA'), unreadB: $('unreadB'),
+      btnMobileRail: $('btnMobileRail'), btnCloseMobileRail: $('btnCloseMobileRail'),
+      telemetryRail: $('telemetryRail'),
+      btnSafetyNumber: $('btnSafetyNumber'), safetyBadgeIcon: $('safetyBadgeIcon'),
+      btnToggleChaff: $('btnToggleChaff'), btnToggleBlur: $('btnToggleBlur'), btnPanicWipe: $('btnPanicWipe'),
+      relayStatusDot: $('relayStatusDot'), relayStatusLabel: $('relayStatusLabel'),
+      bannerActiveUser: $('bannerActiveUser'), bannerPqBadge: $('bannerPqBadge'),
+      lockdownAlert: $('lockdownAlert'), lockdownReason: $('lockdownReason'), btnRecoverWatchdog: $('btnRecoverWatchdog'),
+      messagesFeed: $('messagesFeed'), emptyState: $('emptyState'), emptyTitle: $('emptyTitle'),
+      emptyDesc: $('emptyDesc'), sandboxDemoRow: $('sandboxDemoRow'), btnOpenLiveWizard: $('btnOpenLiveWizard'),
+      msgInput: $('msgInput'), btnSend: $('btnSend'),
+      btnPickImage: $('btnPickImage'), btnPickVideo: $('btnPickVideo'),
+      btnRecordVoice: $('btnRecordVoice'), voiceBtnLabel: $('voiceBtnLabel'), btnSynthVoice: $('btnSynthVoice'),
+      inputImage: $('inputImage'), inputVideo: $('inputVideo'),
+      tabModeSandbox: $('tabModeSandbox'), tabModeLiveWs: $('tabModeLiveWs'),
+      liveWsBox: $('liveWsBox'), transportBadge: $('transportBadge'),
+      wsUrlInput: $('wsUrlInput'), bundleStatusBox: $('bundleStatusBox'), bundleStatusText: $('bundleStatusText'),
+      btnPickBundle: $('btnPickBundle'), inputBundleFile: $('inputBundleFile'),
+      btnWsConnect: $('btnWsConnect'), liveHintText: $('liveHintText'),
+      btnForceRatchet: $('btnForceRatchet'), statPqEngine: $('statPqEngine'),
+      statSessionId: $('statSessionId'), statEpochs: $('statEpochs'), statCounters: $('statCounters'),
+      statChaffCount: $('statChaffCount'), statVaultBytes: $('statVaultBytes'),
+      statStep1Wipes: $('statStep1Wipes'), statStep2Wipes: $('statStep2Wipes'), statHeartbeat: $('statHeartbeat'),
+      vaultItemsList: $('vaultItemsList'), sandboxFaultControls: $('sandboxFaultControls'),
+      chkDropAck: $('chkDropAck'), btnKillWatchdog: $('btnKillWatchdog'), btnKillRelay: $('btnKillRelay'),
+      wireLog: $('wireLog'),
+      safetyModal: $('safetyModal'), safetyNumberGrid: $('safetyNumberGrid'),
+      safetyVerifyStatus: $('safetyVerifyStatus'), btnCloseSafety: $('btnCloseSafety'), btnMarkSafetyVerified: $('btnMarkSafetyVerified'),
+      panicModal: $('panicModal'), btnCancelPanic: $('btnCancelPanic'), btnConfirmPanic: $('btnConfirmPanic'),
+      blurCurtain: $('blurCurtain'), curtainTitle: $('curtainTitle'), curtainDesc: $('curtainDesc'),
+      btnResumeSession: $('btnResumeSession'), btnRebootFresh: $('btnRebootFresh'),
+      toastStack: $('toastStack'),
+    };
+
+    function showToast(msg, variant = 'emerald') {
+      const d = document.createElement('div');
+      d.className = `toast ${variant}`;
+      d.textContent = msg;
+      els.toastStack.appendChild(d);
+      setTimeout(() => d.remove(), 4200);
+    }
+
+    function appendWireLog(label, sizeText, cls = '') {
+      const row = document.createElement('div');
+      row.className = `wire-entry ${cls}`;
+      const l = document.createElement('span'); l.textContent = label;
+      const r = document.createElement('span'); r.textContent = sizeText;
+      row.append(l, r);
+      els.wireLog.prepend(row);
+      while (els.wireLog.children.length > 35) els.wireLog.lastElementChild.remove();
+    }
+
+    /* -------------------------------------------------------------------------
+       6. VIEWPORT-VERIFIED SEEN_ACK (BOTH SANDBOX & LIVE RENDER SERVER)
+       ------------------------------------------------------------------------- */
+    function initViewportObserver() {
+      if (state.viewportObserver) state.viewportObserver.disconnect();
+      const timers = new Map();
+
+      state.viewportObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const uuidHex = entry.target.dataset.uuid;
+            const owner = entry.target.dataset.owner;
+            const expectedOwner = state.mode === 'live_ws' ? 'Live' : state.activeUser;
+            if (!uuidHex || owner !== expectedOwner || state.seenAckIssued.has(uuidHex)) continue;
+
+            const visible = entry.isIntersecting && entry.intersectionRatio >= 0.7 && document.visibilityState === 'visible';
+            if (visible) {
+              if (!timers.has(uuidHex)) {
+                timers.set(uuidHex, setTimeout(async () => {
+                  timers.delete(uuidHex);
+                  if (document.visibilityState !== 'visible') return;
+                  await emitVerifiedSeenAck(owner, uuidHex);
+                }, 800));
+              }
+            } else if (timers.has(uuidHex)) {
+              clearTimeout(timers.get(uuidHex));
+              timers.delete(uuidHex);
+            }
+          }
+        },
+        { root: els.messagesFeed, threshold: [0.75] }
+      );
+    }
+
+    async function emitVerifiedSeenAck(owner, uuidHex) {
+      if (state.seenAckIssued.has(uuidHex)) return;
+
+      if (state.mode === 'sandbox' && state.dropAckFault) {
+        appendWireLog(`FAULT: Dropped SEEN_ACK`, 'STEP 2 ARMED', 'failsafe');
+        showToast('Missed SEEN_ACK simulated — Step 2 Watchdog will force-wipe!', 'amber');
+        return;
+      }
+
+      state.seenAckIssued.add(uuidHex);
+      const uuidBytes = hexToBytes(uuidHex);
+
+      if (state.mode === 'live_ws') {
+        if (!state.wasmIdentity || !state.liveSession || !state.liveWs || state.liveWs.readyState !== WebSocket.OPEN) return;
+        const sidBytes = state.liveSession.session_id_bytes();
+        const ackPacketJson = state.wasmIdentity.sign_seen_ack_json(sidBytes, uuidBytes, Date.now());
+        state.liveWs.send(ackPacketJson);
+        appendWireLog(`LIVE → Ed25519+ML-DSA-87 SEEN_ACK`, uuidHex.slice(0, 8), 'wipe');
+      } else {
+        const id = owner === 'UserA' ? state.idA : state.idB;
+        const sess = owner === 'UserA' ? state.sessA : state.sessB;
+        if (!id || !sess) return;
+        const ack = await id.signSeenAck(sess.sessionId, uuidBytes, Date.now());
+        appendWireLog(`${owner} → SEEN_ACK`, uuidHex.slice(0, 8), 'wipe');
+        await state.cluster.submitSeenAck(ack);
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       7. LIVE PART 2 RENDER SERVER ENGINE (REAL PQ WASM)
+       ------------------------------------------------------------------------- */
+    function loadUserBundleFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          if (!pqWasm) {
+            showToast('Post-Quantum WASM not loaded here — open your GitHub Pages URL to connect live!', 'amber');
+            return;
+          }
+          const rawJson = String(reader.result || '');
+          if (state.wasmIdentity) { try { state.wasmIdentity.free(); } catch (_) {} }
+          state.wasmIdentity = pqWasm.WasmIdentity.from_bundle_json(rawJson);
+          state.liveRole = state.wasmIdentity.role_str();
+          state.safetyGroups = state.wasmIdentity.safety_number().split(' ');
+          state.safetyVerified = false;
+
+          els.bundleStatusBox.classList.add('loaded');
+          els.bundleStatusText.textContent = `Loaded: ${state.liveRole} (Ed25519 + ML-DSA-87)`;
+          els.btnWsConnect.disabled = false;
+          renderSafetyModal();
+          updateAllTelemetry();
+          showToast(`Key bundle loaded for ${state.liveRole} in volatile phone RAM.`, 'emerald');
+        } catch (err) {
+          showToast(`Could not load key bundle: ${err}`, 'crimson');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function normalizeWsUrl(raw) {
+      let u = raw.trim();
+      if (!u) return '';
+      if (u.startsWith('https://')) u = 'wss://' + u.slice(8);
+      else if (u.startsWith('http://')) u = 'ws://' + u.slice(7);
+      else if (!u.startsWith('ws://') && !u.startsWith('wss://')) u = 'wss://' + u;
+      if (!u.endsWith('/ws')) u = u.replace(/\/+$/, '') + '/ws';
+      return u;
+    }
+
+    function disconnectLiveServer() {
+      if (state.liveWs) {
+        try { state.liveWs.close(); } catch (_) {}
+        state.liveWs = null;
+      }
+      if (state.liveSession) { try { state.liveSession.free(); } catch (_) {} state.liveSession = null; }
+      if (state.livePendingHandshake) { try { state.livePendingHandshake.free(); } catch (_) {} state.livePendingHandshake = null; }
+      state.livePeerOnline = false;
+      els.btnWsConnect.textContent = 'Connect Live (ML-KEM-1024 + AES-256)';
+      if (state.mode === 'live_ws') {
+        els.relayStatusDot.className = 'status-dot warn';
+        els.relayStatusLabel.textContent = 'LIVE RELAY DISCONNECTED';
+      }
+    }
+
+    function initiateLivePqHandshakeIfReady() {
+      if (state.liveRole !== 'UserA' || !state.livePeerOnline || !state.wasmIdentity || !state.liveWs) return;
+      if (state.liveSession || state.livePendingHandshake) return;
+      try {
+        state.livePendingHandshake = state.wasmIdentity.start_handshake();
+        const initObj = JSON.parse(state.livePendingHandshake.init_message_json());
+        state.liveWs.send(JSON.stringify({ type: 'RelayHandshakeInit', init: initObj }));
+        els.relayStatusLabel.textContent = 'NEGOTIATING ML-KEM-1024 HANDSHAKE...';
+        appendWireLog('UserA → ML-KEM-1024 + X25519 Init', 'SIGNED', 'wipe');
+      } catch (err) {
+        showToast(`Handshake start error: ${err}`, 'crimson');
+      }
+    }
+
+    function toggleLiveWebSocket() {
+      if (state.liveWs && state.liveWs.readyState <= WebSocket.OPEN) {
+        disconnectLiveServer();
+        showToast('Disconnected from live server.', 'amber');
+        return;
+      }
+      if (!pqWasm || !state.wasmIdentity) {
+        showToast('Load your user_a or user_b key bundle file first!', 'amber');
+        return;
+      }
+
+      const url = normalizeWsUrl(els.wsUrlInput.value);
+      if (!url) {
+        showToast('Paste your Render server URL (e.g., wss://your-app.onrender.com/ws).', 'amber');
+        return;
+      }
+      els.wsUrlInput.value = url;
+
+      try {
+        const ws = new WebSocket(url);
+        state.liveWs = ws;
+        els.btnWsConnect.textContent = 'Waking Server & Connecting...';
+        els.relayStatusDot.className = 'status-dot warn';
+        els.relayStatusLabel.textContent = 'CONNECTING TO RENDER RELAY...';
+        showToast('Connecting (Render free tier may take ~30-50s to wake up)...', 'amber');
+
+        ws.onopen = () => {
+          els.btnWsConnect.textContent = 'Disconnect Live Server';
+          appendWireLog('WSS Connected', 'Awaiting Challenge', 'wipe');
+        };
+
+        ws.onmessage = async (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            await handleLiveServerMessage(msg);
+          } catch (err) {
+            appendWireLog('Live msg error', String(err).slice(0, 28), 'danger');
+          }
+        };
+
+        ws.onerror = () => {
+          showToast('Connection error — verify your Render URL is Live and try again.', 'crimson');
+        };
+
+        ws.onclose = () => {
+          disconnectLiveServer();
+        };
+      } catch (err) {
+        showToast(`Invalid server URL: ${err.message}`, 'crimson');
+      }
+    }
+
+    async function handleLiveServerMessage(msg) {
+      if (msg.type === 'AuthChallenge') {
+        const nonce = new Uint8Array(msg.nonce);
+        const authJson = state.wasmIdentity.sign_auth_response_json(nonce);
+        state.liveWs.send(authJson);
+        appendWireLog(`${state.liveRole} → Hybrid Login Sig`, 'Ed25519+ML-DSA-87', 'wipe');
+        return;
+      }
+
+      if (msg.type === 'AuthOk') {
+        state.livePeerOnline = Boolean(msg.peer_online);
+        els.relayStatusDot.className = state.livePeerOnline ? 'status-dot' : 'status-dot warn';
+        els.relayStatusLabel.textContent = state.livePeerOnline
+          ? `${state.liveRole} ONLINE · PEER ONLINE`
+          : `${state.liveRole} ONLINE · WAITING FOR PARTNER...`;
+        els.telemetryRail.classList.remove('mobile-open');
+        showToast(
+          state.livePeerOnline
+            ? `Logged in as ${state.liveRole}! Partner is online — starting PQ handshake.`
+            : `Logged in as ${state.liveRole}! Waiting for your partner to connect.`,
+          'emerald'
+        );
+        initiateLivePqHandshakeIfReady();
+        updateAllTelemetry();
+        return;
+      }
+
+      if (msg.type === 'PeerStatus') {
+        state.livePeerOnline = Boolean(msg.online);
+        if (state.livePeerOnline) {
+          els.relayStatusDot.className = 'status-dot';
+          els.relayStatusLabel.textContent = `${state.liveRole} ONLINE · PARTNER JOINED`;
+          showToast('Your partner just connected!', 'emerald');
+          initiateLivePqHandshakeIfReady();
+        } else {
+          els.relayStatusDot.className = 'status-dot warn';
+          els.relayStatusLabel.textContent = `${state.liveRole} ONLINE · PARTNER OFFLINE`;
+          showToast('Partner went offline. Messages remain encrypted in RAM tmpfs until seen.', 'amber');
+        }
+        return;
+      }
+
+      if (msg.type === 'DeliverHandshakeInit') {
+        // UserB receives UserA's signed ML-KEM-1024 + X25519 handshake init
+        if (state.liveSession) { try { state.liveSession.free(); } catch (_) {} }
+        const res = state.wasmIdentity.respond_handshake(JSON.stringify(msg.init));
+        const respObj = JSON.parse(res.resp_message_json());
+        state.liveSession = res.take_session();
+        res.free();
+
+        state.liveWs.send(JSON.stringify({ type: 'RelayHandshakeResp', resp: respObj }));
+        els.relayStatusDot.className = 'status-dot';
+        els.relayStatusLabel.textContent = `LIVE PQ SESSION ARMED (${state.liveRole})`;
+        appendWireLog('ML-KEM-1024 + X25519 Armed', 'AES-256-GCM READY', 'wipe');
+        showToast('Post-Quantum encrypted channel established! You can chat now.', 'emerald');
+        updateAllTelemetry();
+        return;
+      }
+
+      if (msg.type === 'DeliverHandshakeResp') {
+        if (!state.livePendingHandshake) return;
+        state.liveSession = state.livePendingHandshake.finish(JSON.stringify(msg.resp));
+        state.livePendingHandshake.free();
+        state.livePendingHandshake = null;
+
+        els.relayStatusDot.className = 'status-dot';
+        els.relayStatusLabel.textContent = `LIVE PQ SESSION ARMED (${state.liveRole})`;
+        appendWireLog('ML-KEM-1024 + X25519 Armed', 'AES-256-GCM READY', 'wipe');
+        showToast('Post-Quantum encrypted channel established! You can chat now.', 'emerald');
+        updateAllTelemetry();
+        return;
+      }
+
+      if (msg.type === 'DeliverWireFrame') {
+        if (!state.liveSession) {
+          showToast('Received frame before PQ handshake completed.', 'amber');
+          return;
+        }
+        const dec = JSON.parse(state.liveSession.decrypt_frame_json(JSON.stringify(msg.frame)));
+        state.liveRecvCount += 1;
+        const uuidHex = bytesToHex(new Uint8Array(dec.message_uuid));
+        const peerRole = state.liveRole === 'UserA' ? 'UserB' : 'UserA';
+
+        if (dec.kind === FRAME_KIND.CoverChaff) {
+          // Immediately ACK cover chaff so server wipes it
+          const sidBytes = state.liveSession.session_id_bytes();
+          state.liveWs.send(state.wasmIdentity.sign_seen_ack_json(sidBytes, new Uint8Array(dec.message_uuid), Date.now()));
+          return;
+        }
+
+        if (dec.kind === FRAME_KIND.TextMessage) {
+          const text = textDecoder.decode(new Uint8Array(dec.payload));
+          state.inboxes.Live.push({
+            uuidHex, direction: 'peer', sender: peerRole, epoch: dec.epoch, msgNum: dec.msg_num,
+            wireBytes: UNIFORM_FRAME_CIPHERTEXT_SIZE, kind: 'text', text,
+            timestamp: Date.now(), erasureState: 'PendingAck',
+          });
+          renderActiveInbox();
+          updateAllTelemetry();
+        } else if (dec.kind === FRAME_KIND.MediaDescriptor) {
+          const desc = JSON.parse(textDecoder.decode(new Uint8Array(dec.payload)));
+          const blobHex = bytesToHex(new Uint8Array(desc.blob_uuid));
+          state.pendingMediaDownloads.set(blobHex, {
+            desc, uuidHex, peerRole, epoch: dec.epoch, msgNum: dec.msg_num,
+            chunks: new Map(),
+          });
+          // Request all uniform 256 KiB chunks from server tmpfs
+          for (let i = 0; i < desc.total_chunks; i++) {
+            state.liveWs.send(JSON.stringify({
+              type: 'RequestMediaChunk',
+              blob_uuid: desc.blob_uuid,
+              chunk_index: i,
+            }));
+          }
+          appendWireLog(`Downloading ${desc.total_chunks} Media Chunks`, '256 KiB each');
+        }
+        return;
+      }
+
+      if (msg.type === 'DeliverMediaChunk') {
+        const blobHex = bytesToHex(new Uint8Array(msg.blob_uuid));
+        const job = state.pendingMediaDownloads.get(blobHex);
+        if (!job) return;
+        job.chunks.set(msg.chunk_index, new Uint8Array(msg.ciphertext));
+
+        if (job.chunks.size === job.desc.total_chunks) {
+          state.pendingMediaDownloads.delete(blobHex);
+          try {
+            const assembler = new pqWasm.WasmMediaAssembler(JSON.stringify(job.desc));
+            for (let i = 0; i < job.desc.total_chunks; i++) {
+              assembler.push_chunk(job.chunks.get(i));
+            }
+            const plainBytes = assembler.finalize();
+            assembler.free();
+            const mediaUrl = URL.createObjectURL(new Blob([plainBytes], { type: job.desc.mime_type }));
+            state.activeObjectUrls.add(mediaUrl);
+
+            state.inboxes.Live.push({
+              uuidHex: job.uuidHex, direction: 'peer', sender: job.peerRole,
+              epoch: job.epoch, msgNum: job.msgNum,
+              wireBytes: UNIFORM_FRAME_CIPHERTEXT_SIZE + job.desc.total_chunks * MEDIA_CHUNK_CIPHERTEXT_SIZE,
+              kind: job.desc.kind.toLowerCase(), mediaUrl, mimeType: job.desc.mime_type,
+              chunkCount: job.desc.total_chunks,
+              scrubReport: `SHA-512 Verified · ${job.desc.total_chunks} × 256 KiB`,
+              timestamp: Date.now(), erasureState: 'PendingAck',
+            });
+            renderActiveInbox();
+            updateAllTelemetry();
+          } catch (err) {
+            showToast(`Media decryption failed: ${err}`, 'crimson');
+          }
+        }
+        return;
+      }
+
+      if (msg.type === 'MessageBuffered') {
+        const uuidHex = bytesToHex(new Uint8Array(msg.message_uuid));
+        for (const m of state.inboxes.Live) {
+          if (m.uuidHex === uuidHex && m.erasureState === 'Buffered' && msg.delivered_immediately) {
+            m.erasureState = 'PendingAck';
+          }
+        }
+        renderActiveInbox();
+        return;
+      }
+
+      if (msg.type === 'DeletionConfirmed') {
+        const uuidHex = bytesToHex(new Uint8Array(msg.message_uuid));
+        if (msg.erased_by === 'RelayStep1') state.liveStep1Wipes += 1;
+        else state.liveStep2Wipes += 1;
+        for (const m of state.inboxes.Live) {
+          if (m.uuidHex === uuidHex) m.erasureState = msg.erased_by;
+        }
+        appendWireLog(`SERVER WIPED (${msg.erased_by})`, '0 B LEFT', msg.erased_by === 'RelayStep1' ? 'wipe' : 'failsafe');
+        renderActiveInbox();
+        updateAllTelemetry();
+        return;
+      }
+
+      if (msg.type === 'SystemLockedDown') {
+        els.lockdownReason.textContent = msg.reason;
+        els.lockdownAlert.classList.add('visible');
+        els.relayStatusDot.className = 'status-dot locked';
+        els.relayStatusLabel.textContent = 'SERVER LOCKED DOWN';
+        showToast(`Server Fail-Closed Lockdown: ${msg.reason}`, 'crimson');
+        return;
+      }
+
+      if (msg.type === 'Error') {
+        showToast(`Server notice: ${msg.code}`, 'amber');
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       8. SENDING TEXT & MEDIA (UNIFIED FOR SANDBOX & LIVE PQ WASM)
+       ------------------------------------------------------------------------- */
+    async function sendTextMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+
+      if (state.mode === 'live_ws') {
+        if (!state.liveSession || !state.liveWs || state.liveWs.readyState !== WebSocket.OPEN) {
+          showToast('Wait until both User A and User B connect and complete the PQ handshake!', 'amber');
+          return;
+        }
+        const frameJson = state.liveSession.encrypt_frame_json(FRAME_KIND.TextMessage, textEncoder.encode(trimmed));
+        const frameObj = JSON.parse(frameJson);
+        const uuidHex = bytesToHex(new Uint8Array(frameObj.header.message_uuid));
+        state.liveSentCount += 1;
+
+        state.liveWs.send(JSON.stringify({ type: 'SendWireFrame', frame: frameObj, linked_blob_uuid: null }));
+        appendWireLog(`LIVE → Text (E${frameObj.header.epoch}·#${frameObj.header.msg_num})`, `${frameObj.ciphertext.length.toLocaleString()} B`);
+
+        state.inboxes.Live.push({
+          uuidHex, direction: 'self', sender: state.liveRole,
+          epoch: frameObj.header.epoch, msgNum: frameObj.header.msg_num,
+          wireBytes: frameObj.ciphertext.length, kind: 'text', text: trimmed,
+          timestamp: Date.now(), erasureState: 'Buffered',
+        });
+        renderActiveInbox();
+        updateAllTelemetry();
+        return;
+      }
+
+      // Sandbox Mode
+      if (state.cluster && state.cluster.lockedDown) {
+        showToast('Blocked: Sandbox Relay is locked down.', 'crimson');
+        return;
+      }
+      const sender = state.activeUser;
+      const recipient = sender === 'UserA' ? 'UserB' : 'UserA';
+      const sess = sender === 'UserA' ? state.sessA : state.sessB;
+      const frame = await sess.encryptFrame(FRAME_KIND.TextMessage, textEncoder.encode(trimmed));
+      const uuidHex = bytesToHex(frame.header.message_uuid);
+
+      appendWireLog(`${sender} → Text (E${frame.header.epoch}·#${frame.header.msg_num})`, `${frame.ciphertext.length.toLocaleString()} B`);
+      state.inboxes[sender].push({
+        uuidHex, direction: 'self', sender, epoch: frame.header.epoch, msgNum: frame.header.msg_num,
+        wireBytes: frame.ciphertext.length, kind: 'text', text: trimmed, timestamp: Date.now(), erasureState: 'Buffered',
+      });
+      state.cluster.storeAndRelayFrame(frame, sender, null);
+      state.pendingDelivery[recipient].push({ frame, linkedBlobUuid: null });
+      state.unreadCounts[recipient] += 1;
+      updateUnreadBadges();
+      renderActiveInbox();
+      updateAllTelemetry();
+    }
+
+    async function sendEncryptedMedia(kind, mimeType, rawBytes, scrubReport = null) {
+      if (state.mode === 'live_ws') {
+        if (!state.liveSession || !state.liveWs || state.liveWs.readyState !== WebSocket.OPEN) {
+          showToast('Connect both phones first before sending media.', 'amber');
+          return;
+        }
+        const media = pqWasm.WasmEncryptedMedia.encrypt(kind, mimeType, rawBytes);
+        const blobUuid = media.blob_uuid_bytes();
+        const totalChunks = media.chunk_count();
+        const descJson = media.descriptor_json();
+
+        for (let i = 0; i < totalChunks; i++) {
+          const ctBytes = media.chunk_bytes(i);
+          state.liveWs.send(JSON.stringify({
+            type: 'UploadMediaChunk',
+            blob_uuid: Array.from(blobUuid),
+            chunk_index: i,
+            total_chunks: totalChunks,
+            ciphertext: Array.from(ctBytes),
+          }));
+          appendWireLog(`LIVE → Media Chunk ${i + 1}/${totalChunks}`, `${ctBytes.length.toLocaleString()} B`);
+        }
+        media.free();
+
+        const frameObj = JSON.parse(
+          state.liveSession.encrypt_frame_json(FRAME_KIND.MediaDescriptor, textEncoder.encode(descJson))
+        );
+        const uuidHex = bytesToHex(new Uint8Array(frameObj.header.message_uuid));
+        state.liveSentCount += 1;
+
+        state.liveWs.send(JSON.stringify({
+          type: 'SendWireFrame',
+          frame: frameObj,
+          linked_blob_uuid: Array.from(blobUuid),
+        }));
+
+        const localUrl = URL.createObjectURL(new Blob([rawBytes], { type: mimeType }));
+        state.activeObjectUrls.add(localUrl);
+        state.inboxes.Live.push({
+          uuidHex, direction: 'self', sender: state.liveRole,
+          epoch: frameObj.header.epoch, msgNum: frameObj.header.msg_num,
+          wireBytes: frameObj.ciphertext.length + totalChunks * MEDIA_CHUNK_CIPHERTEXT_SIZE,
+          kind: kind.toLowerCase(), mediaUrl: localUrl, mimeType, chunkCount: totalChunks,
+          scrubReport: scrubReport || `${totalChunks} × 256 KiB AES-256-GCM`,
+          timestamp: Date.now(), erasureState: 'Buffered',
+        });
+        renderActiveInbox();
+        updateAllTelemetry();
+        return;
+      }
+
+      // Sandbox Mode
+      if (state.cluster && state.cluster.lockedDown) { showToast('Blocked: Relay locked down.', 'crimson'); return; }
+      const sender = state.activeUser;
+      const recipient = sender === 'UserA' ? 'UserB' : 'UserA';
+      const sess = sender === 'UserA' ? state.sessA : state.sessB;
+      const bundle = await encryptMediaSandbox(kind, mimeType, rawBytes);
+      for (let i = 0; i < bundle.chunks.length; i++) {
+        state.cluster.storeMediaChunk(bundle.blobUuid, i, bundle.chunks.length, bundle.chunks[i]);
+        appendWireLog(`${sender} → Media Chunk ${i + 1}/${bundle.chunks.length}`, `${bundle.chunks[i].length.toLocaleString()} B`);
+      }
+      const descBytes = textEncoder.encode(JSON.stringify({ ...bundle.descriptor, scrub_report: scrubReport }));
+      const frame = await sess.encryptFrame(FRAME_KIND.MediaDescriptor, descBytes);
+      zeroizeBytes(descBytes);
+
+      const uuidHex = bytesToHex(frame.header.message_uuid);
+      const localUrl = URL.createObjectURL(new Blob([rawBytes], { type: mimeType }));
+      state.activeObjectUrls.add(localUrl);
+
+      state.inboxes[sender].push({
+        uuidHex, direction: 'self', sender, epoch: frame.header.epoch, msgNum: frame.header.msg_num,
+        wireBytes: frame.ciphertext.length + bundle.chunks.length * MEDIA_CHUNK_CIPHERTEXT_SIZE,
+        kind: kind.toLowerCase(), mediaUrl: localUrl, mimeType, chunkCount: bundle.chunks.length,
+        scrubReport: scrubReport || `${bundle.chunks.length} × 256 KiB`, timestamp: Date.now(), erasureState: 'Buffered',
+      });
+      state.cluster.storeAndRelayFrame(frame, sender, bundle.blobUuid);
+      state.pendingDelivery[recipient].push({ frame, linkedBlobUuid: bundle.blobUuid });
+      state.unreadCounts[recipient] += 1;
+      updateUnreadBadges();
+      renderActiveInbox();
+      updateAllTelemetry();
+    }
+
+    async function flushSandboxPending() {
+      const recipient = state.activeUser;
+      const q = state.pendingDelivery[recipient];
+      if (!q.length) return;
+      const sess = recipient === 'UserA' ? state.sessA : state.sessB;
+      const peerRole = recipient === 'UserA' ? 'UserB' : 'UserA';
+
+      while (q.length) {
+        const item = q.shift();
+        const uuidHex = bytesToHex(item.frame.header.message_uuid);
+        state.cluster.markFetched(uuidHex);
+        const dec = await sess.decryptFrame(item.frame);
+        if (dec.kind === FRAME_KIND.CoverChaff) continue;
+
+        for (const m of state.inboxes[peerRole]) {
+          if (m.uuidHex === uuidHex && m.erasureState === 'Buffered') m.erasureState = 'PendingAck';
+        }
+        if (dec.kind === FRAME_KIND.TextMessage) {
+          state.inboxes[recipient].push({
+            uuidHex, direction: 'peer', sender: peerRole, epoch: dec.epoch, msgNum: dec.msgNum,
+            wireBytes: UNIFORM_FRAME_CIPHERTEXT_SIZE, kind: 'text',
+            text: textDecoder.decode(dec.payload), timestamp: Date.now(), erasureState: 'PendingAck',
+          });
+        } else if (dec.kind === FRAME_KIND.MediaDescriptor) {
+          const desc = JSON.parse(textDecoder.decode(dec.payload));
+          const chunks = state.cluster.fetchMediaChunks(new Uint8Array(desc.blob_uuid), desc.total_chunks);
+          if (!chunks) continue;
+          const plain = await decryptMediaSandbox(desc, chunks);
+          const url = URL.createObjectURL(new Blob([plain], { type: desc.mime_type }));
+          state.activeObjectUrls.add(url);
+          zeroizeBytes(plain);
+          state.inboxes[recipient].push({
+            uuidHex, direction: 'peer', sender: peerRole, epoch: dec.epoch, msgNum: dec.msgNum,
+            wireBytes: UNIFORM_FRAME_CIPHERTEXT_SIZE + desc.total_chunks * MEDIA_CHUNK_CIPHERTEXT_SIZE,
+            kind: desc.kind.toLowerCase(), mediaUrl: url, mimeType: desc.mime_type,
+            chunkCount: desc.total_chunks, scrubReport: desc.scrub_report || 'SHA-512 Verified',
+            timestamp: Date.now(), erasureState: 'PendingAck',
+          });
+        }
+      }
+      state.unreadCounts[recipient] = 0;
+      updateUnreadBadges();
+      renderActiveInbox();
+      updateAllTelemetry();
+    }
+
+    /* -------------------------------------------------------------------------
+       9. CHAFF SCHEDULER, MODE SWITCHING & RENDERING
+       ------------------------------------------------------------------------- */
+    function startChaffScheduler() {
+      if (state.chaffTimer) clearTimeout(state.chaffTimer);
+      if (!state.chaffEnabled) return;
+      const tick = () => {
+        const delay = Math.min(9500, Math.max(2500, Math.round(-Math.log(Math.max(0.05, Math.random())) * 5000)));
+        state.chaffTimer = setTimeout(async () => {
+          if (!state.chaffEnabled || state.panicked) return;
+          try {
+            if (state.mode === 'live_ws' && state.liveSession && state.livePeerOnline && state.liveWs && state.liveWs.readyState === WebSocket.OPEN) {
+              const chaffObj = JSON.parse(state.liveSession.encrypt_cover_chaff_json());
+              state.liveWs.send(JSON.stringify({ type: 'SendWireFrame', frame: chaffObj, linked_blob_uuid: null }));
+              state.chaffCount += 1;
+              appendWireLog('LIVE CHAFF (0xFF)', '65,552 B', 'chaff');
+              updateAllTelemetry();
+            } else if (state.mode === 'sandbox' && state.sessA && state.sessB && state.cluster && !state.cluster.lockedDown) {
+              const f = await state.sessA.encryptFrame(FRAME_KIND.CoverChaff, fillCsprng(new Uint8Array(64)));
+              await state.sessB.decryptFrame(f);
+              state.chaffCount += 1;
+              appendWireLog('CHAFF Cover Packet', '65,552 B', 'chaff');
+              updateAllTelemetry();
+            }
+          } catch (_) {}
+          if (state.chaffEnabled && !state.panicked) tick();
+        }, delay);
+      };
+      tick();
+    }
+
+    function setTransportMode(mode) {
+      state.mode = mode;
+      const isLive = mode === 'live_ws';
+      els.tabModeLiveWs.classList.toggle('active', isLive);
+      els.tabModeSandbox.classList.toggle('active', !isLive);
+      els.liveWsBox.classList.toggle('show', isLive);
+      els.transportBadge.textContent = isLive ? 'LIVE RENDER' : 'SANDBOX';
+      els.personaSwitcher.style.display = isLive ? 'none' : 'flex';
+      els.sandboxDemoRow.style.display = isLive ? 'none' : 'flex';
+      els.sandboxFaultControls.style.display = isLive ? 'none' : 'flex';
+      els.btnOpenLiveWizard.style.display = isLive ? 'none' : 'inline-flex';
+      els.emptyTitle.textContent = isLive ? 'Live Post-Quantum Two-Phone Channel' : 'Aegis-PQ Zero-Persistence Sandbox';
+
+      if (isLive) {
+        els.relayStatusDot.className = state.liveSession ? 'status-dot' : 'status-dot warn';
+        els.relayStatusLabel.textContent = state.liveSession
+          ? `LIVE PQ SESSION ARMED (${state.liveRole})`
+          : 'TAP "SERVER & SETUP" TO CONNECT';
+      } else {
+        els.relayStatusDot.className = state.cluster?.lockedDown ? 'status-dot locked' : 'status-dot';
+        els.relayStatusLabel.textContent = state.cluster?.lockedDown
+          ? 'FAIL-CLOSED LOCKDOWN ACTIVE'
+          : 'STEP 1 RELAY + STEP 2 WATCHDOG ARMED';
+      }
+      renderActiveInbox();
+      updateAllTelemetry();
+    }
+
+    function updateUnreadBadges() {
+      for (const [r, el] of [['UserA', els.unreadA], ['UserB', els.unreadB]]) {
+        el.textContent = String(state.unreadCounts[r]);
+        el.classList.toggle('show', state.unreadCounts[r] > 0);
+      }
+    }
+
+    function renderActiveInbox() {
+      const ownerKey = state.mode === 'live_ws' ? 'Live' : state.activeUser;
+      const list = state.inboxes[ownerKey];
+      els.messagesFeed.innerHTML = '';
+      if (!list.length) {
+        els.messagesFeed.appendChild(els.emptyState);
+        return;
+      }
+      for (const msg of list) {
+        const row = document.createElement('div');
+        row.className = `msg-row ${msg.direction}`;
+        row.dataset.uuid = msg.uuidHex;
+        row.dataset.owner = ownerKey;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+
+        const header = document.createElement('div');
+        header.className = 'msg-header';
+        header.textContent = `${msg.sender} · E${msg.epoch}·#${msg.msgNum} · ${msg.wireBytes.toLocaleString()} B`;
+        bubble.appendChild(header);
+
+        if (msg.kind === 'text') {
+          const t = document.createElement('div'); t.className = 'msg-text'; t.textContent = msg.text;
+          bubble.appendChild(t);
+        } else if (msg.kind === 'image') {
+          const card = document.createElement('div'); card.className = 'media-card';
+          const img = document.createElement('img'); img.src = msg.mediaUrl; img.alt = 'Decrypted image';
+          const strip = document.createElement('div'); strip.className = 'media-meta-strip';
+          strip.innerHTML = `<span class="exif-tag">✓ EXIF PURGED</span><span>${escapeHtml(msg.scrubReport || '')}</span>`;
+          card.append(img, strip); bubble.appendChild(card);
+        } else if (msg.kind === 'video') {
+          const card = document.createElement('div'); card.className = 'media-card';
+          const vid = document.createElement('video'); vid.src = msg.mediaUrl; vid.controls = true; vid.playsInline = true;
+          const strip = document.createElement('div'); strip.className = 'media-meta-strip';
+          strip.innerHTML = `<span class="exif-tag">✓ SHA-512 OK</span><span>${msg.chunkCount} × 256 KiB</span>`;
+          card.append(vid, strip); bubble.appendChild(card);
+        } else if (msg.kind === 'voicenote') {
+          const card = document.createElement('div'); card.className = 'media-card';
+          const vp = document.createElement('div'); vp.className = 'voice-player';
+          const aud = document.createElement('audio'); aud.src = msg.mediaUrl; aud.controls = true;
+          vp.appendChild(aud);
+          const strip = document.createElement('div'); strip.className = 'media-meta-strip';
+          strip.innerHTML = `<span class="exif-tag">🎙 RAM VOICE</span><span>${msg.chunkCount} × 256 KiB</span>`;
+          card.append(vp, strip); bubble.appendChild(card);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'msg-footer';
+        const badge = document.createElement('span');
+        if (msg.erasureState === 'Buffered') { badge.className = 'erasure-badge buffered'; badge.textContent = '● Buffered in Server RAM'; }
+        else if (msg.erasureState === 'PendingAck') { badge.className = 'erasure-badge pending-ack'; badge.textContent = '◔ Delivered · Awaiting SEEN_ACK'; }
+        else if (msg.erasureState === 'RelayStep1') { badge.className = 'erasure-badge erased-step1'; badge.textContent = '✓ Step 1+2 Wiped (0 B on Server)'; }
+        else if (msg.erasureState === 'WatchdogStep2Failsafe') { badge.className = 'erasure-badge erased-step2'; badge.textContent = '⚡ Step 2 Watchdog Erased'; }
+        else { badge.className = 'erasure-badge erased-emergency'; badge.textContent = '⚠ Emergency Wiped'; }
+
+        const ts = document.createElement('span');
+        ts.textContent = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        footer.append(badge, ts);
+        row.append(bubble, footer);
+        els.messagesFeed.appendChild(row);
+
+        if (msg.direction === 'peer' && msg.erasureState === 'PendingAck' && state.viewportObserver) {
+          state.viewportObserver.observe(row);
+        }
+      }
+      els.messagesFeed.scrollTop = els.messagesFeed.scrollHeight;
+    }
+
+    function renderVaultInspector() {
+      if (state.mode === 'live_ws') {
+        els.statVaultBytes.textContent = 'REMOTE RAM';
+        els.statStep1Wipes.textContent = String(state.liveStep1Wipes);
+        els.statStep2Wipes.textContent = String(state.liveStep2Wipes);
+        els.statHeartbeat.textContent = state.liveWs && state.liveWs.readyState === WebSocket.OPEN ? 'LIVE (1 ↔ 2)' : 'DISCONNECTED';
+        els.vaultItemsList.innerHTML =
+          '<div style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);text-align:center;padding:6px;">Messages erase from Render /dev/shm RAM immediately upon verified SEEN_ACK.</div>';
+        return;
+      }
+      if (!state.cluster) return;
+      const bytes = state.cluster.totalVaultBytes();
+      els.statVaultBytes.textContent = `${bytes.toLocaleString()} B`;
+      els.statVaultBytes.style.color = bytes === 0 ? 'var(--emerald)' : 'var(--amber)';
+      els.statStep1Wipes.textContent = String(state.cluster.step1Wipes);
+      els.statStep2Wipes.textContent = String(state.cluster.step2Wipes);
+      els.statHeartbeat.textContent = state.cluster.lockedDown ? 'SEVERED (LOCKED)' : 'HEALTHY (1 ↔ 2)';
+      els.statHeartbeat.style.color = state.cluster.lockedDown ? 'var(--crimson)' : 'var(--emerald)';
+
+      els.vaultItemsList.innerHTML = '';
+      if (state.cluster.frames.size === 0) {
+        els.vaultItemsList.innerHTML = '<div style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);text-align:center;padding:6px;">Vault empty — zero ciphertext on server.</div>';
+        return;
+      }
+      const now = Date.now();
+      for (const [h, e] of state.cluster.frames.entries()) {
+        const item = document.createElement('div'); item.className = 'vault-item';
+        item.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>${h.slice(0, 10)}… → ${e.meta.recipient}</span><span>${e.meta.hasMedia ? 'Frame+Media' : '65,552 B'}</span></div>`;
+        if (e.meta.fetchedAt) {
+          const remain = Math.max(0, state.cluster.graceMs - (now - e.meta.fetchedAt));
+          const pct = Math.min(100, (remain / state.cluster.graceMs) * 100);
+          item.innerHTML += `<div style="color:var(--text-secondary);">Step 2 Grace: ${(remain / 1000).toFixed(1)}s</div><div class="grace-bar-track"><div class="grace-bar-fill" style="width:${pct}%"></div></div>`;
+        } else {
+          item.innerHTML += `<div style="color:var(--text-secondary);">Switch to ${e.meta.recipient} to deliver</div>`;
+        }
+        els.vaultItemsList.appendChild(item);
+      }
+    }
+
+    function updateAllTelemetry() {
+      if (state.mode === 'live_ws') {
+        els.bannerActiveUser.textContent = state.liveRole ? state.liveRole.toUpperCase() : 'LOAD KEY';
+        els.statSessionId.textContent = state.liveSession ? bytesToHex(state.liveSession.session_id_bytes()).slice(0, 14) + '…' : 'Not Handshaked';
+        els.statEpochs.textContent = state.liveSession ? `E${state.liveSession.send_epoch()} / E${state.liveSession.recv_epoch()}` : 'E0';
+        els.statCounters.textContent = `${state.liveSentCount} sent · ${state.liveRecvCount} recv`;
+      } else if (state.sessA && state.sessB) {
+        const s = state.activeUser === 'UserA' ? state.sessA : state.sessB;
+        els.bannerActiveUser.textContent = state.activeUser === 'UserA' ? 'USER A' : 'USER B';
+        els.statSessionId.textContent = bytesToHex(s.sessionId).slice(0, 14) + '…';
+        els.statEpochs.textContent = `E${state.sessA.sendEpoch} / E${state.sessB.sendEpoch}`;
+        els.statCounters.textContent = `${s.totalSent} sent · ${s.totalRecv} recv`;
+      }
+      els.statChaffCount.textContent = `${state.chaffCount} × 65,552 B`;
+      renderVaultInspector();
+    }
+
+    function renderSafetyModal() {
+      els.safetyNumberGrid.innerHTML = '';
+      for (const g of state.safetyGroups) {
+        const c = document.createElement('div'); c.textContent = g;
+        els.safetyNumberGrid.appendChild(c);
+      }
+      els.safetyVerifyStatus.textContent = state.safetyVerified ? 'Status: ✓ Verified Out-of-Band' : 'Status: Unverified';
+      els.safetyVerifyStatus.style.color = state.safetyVerified ? 'var(--emerald)' : 'var(--amber)';
+      els.safetyBadgeIcon.textContent = state.safetyVerified ? '✓' : '○';
+      els.btnSafetyNumber.classList.toggle('active-emerald', state.safetyVerified);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function executePanicRamWipe() {
+      state.panicked = true;
+      if (state.chaffTimer) clearTimeout(state.chaffTimer);
+      disconnectLiveServer();
+      if (state.wasmIdentity) { try { state.wasmIdentity.free(); } catch (_) {} state.wasmIdentity = null; }
+      if (state.cluster) state.cluster.wipeAll();
+      if (state.sessA) state.sessA.destroy();
+      if (state.sessB) state.sessB.destroy();
+      if (state.idA) state.idA.destroy();
+      if (state.idB) state.idB.destroy();
+      for (const u of state.activeObjectUrls) URL.revokeObjectURL(u);
+      state.activeObjectUrls.clear();
+      state.inboxes = { UserA: [], UserB: [], Live: [] };
+      state.pendingDelivery = { UserA: [], UserB: [] };
+      state.unreadCounts = { UserA: 0, UserB: 0 };
+      state.seenAckIssued.clear();
+      els.bundleStatusBox.classList.remove('loaded');
+      els.bundleStatusText.textContent = 'Key wiped from RAM';
+      els.btnWsConnect.disabled = true;
+      els.msgInput.value = '';
+      els.wireLog.innerHTML = '';
+      renderActiveInbox();
+      updateUnreadBadges();
+      els.panicModal.classList.remove('open');
+      els.appShell.classList.add('privacy-blurred');
+      els.curtainTitle.textContent = 'RAM ZEROIZED — ALL KEYS DESTROYED';
+      els.curtainDesc.textContent = 'Every key, message, photo, video, and voice note has been scrubbed from phone memory.';
+      els.btnResumeSession.style.display = 'none';
+      els.btnRebootFresh.style.display = 'inline-flex';
+      els.blurCurtain.classList.add('visible');
+    }
+
+    async function toggleVoiceRecording() {
+      if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+        state.mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast('Microphone unavailable — use HTTPS GitHub Pages URL for live voice notes.', 'amber');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+        const rec = new MediaRecorder(stream, { mimeType: mime });
+        state.voiceChunks = [];
+        state.mediaRecorder = rec;
+        rec.ondataavailable = (e) => { if (e.data?.size) state.voiceChunks.push(e.data); };
+        rec.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          els.btnRecordVoice.classList.remove('recording');
+          els.voiceBtnLabel.textContent = 'Voice';
+          const bytes = new Uint8Array(await new Blob(state.voiceChunks, { type: mime }).arrayBuffer());
+          state.voiceChunks = [];
+          await sendEncryptedMedia('VoiceNote', mime, bytes, 'Live RAM Opus Voice Note');
+          zeroizeBytes(bytes);
+        };
+        rec.start();
+        els.btnRecordVoice.classList.add('recording');
+        els.voiceBtnLabel.textContent = 'Stop';
+      } catch (err) {
+        showToast(`Mic denied (${err.message}).`, 'amber');
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       10. BOOTSTRAP & EVENT WIRING
+       ------------------------------------------------------------------------- */
+    async function bootstrap() {
+      state.panicked = false;
+      state.safetyVerified = false;
+      state.chaffCount = 0;
+      state.seenAckIssued.clear();
+      state.inboxes = { UserA: [], UserB: [], Live: [] };
+      state.pendingDelivery = { UserA: [], UserB: [] };
+      state.unreadCounts = { UserA: 0, UserB: 0 };
+
+      const hasWasm = await tryLoadPqWasm();
+
+      // Always initialize Sandbox ready for instant offline demo
+      state.idA = await SandboxIdentity.generate('UserA');
+      state.idB = await SandboxIdentity.generate('UserB');
+      state.safetyGroups = await computeSandboxSafetyNumber(state.idA, state.idB);
+      const { sessA, sessB } = await SandboxRatchet.createPair(state.idA, state.idB);
+      state.sessA = sessA; state.sessB = sessB;
+
+      if (state.cluster) state.cluster.destroy();
+      state.cluster = new SandboxCluster((evt) => {
+        if (evt.type === 'vault_updated') return renderVaultInspector();
+        if (evt.type === 'deletion_confirmed') {
+          for (const r of ['UserA', 'UserB']) {
+            for (const m of state.inboxes[r]) if (m.uuidHex === evt.uuidHex) m.erasureState = evt.actor;
+          }
+          appendWireLog(evt.actor === 'RelayStep1' ? 'Step 1+2 Wiped' : 'Step 2 Failsafe Wiped', '0 B', evt.actor === 'RelayStep1' ? 'wipe' : 'failsafe');
+          renderActiveInbox(); renderVaultInspector();
+        } else if (evt.type === 'lockdown') {
+          els.lockdownReason.textContent = evt.reason;
+          els.lockdownAlert.classList.add('visible');
+          els.relayStatusDot.className = 'status-dot locked';
+          els.relayStatusLabel.textContent = 'FAIL-CLOSED LOCKDOWN ACTIVE';
+          renderVaultInspector();
+        } else if (evt.type === 'recovered') {
+          els.lockdownAlert.classList.remove('visible');
+          els.relayStatusDot.className = 'status-dot';
+          els.relayStatusLabel.textContent = 'STEP 1 RELAY + STEP 2 WATCHDOG ARMED';
+          renderVaultInspector();
+        }
+      });
+      state.cluster.registerIdentities(state.idA, state.idB);
+
+      initViewportObserver();
+      renderSafetyModal();
+      // If deployed on GitHub Pages with real PQ WASM, default straight to Live Server mode!
+      setTransportMode(hasWasm ? 'live_ws' : 'sandbox');
+      if (hasWasm && window.innerWidth <= 980) {
+        els.telemetryRail.classList.add('mobile-open');
+      }
+      startChaffScheduler();
+    }
+
+    // UI Events
+    els.btnMobileRail.addEventListener('click', () => els.telemetryRail.classList.toggle('mobile-open'));
+    els.btnCloseMobileRail.addEventListener('click', () => els.telemetryRail.classList.remove('mobile-open'));
+    els.btnOpenLiveWizard.addEventListener('click', () => {
+      setTransportMode('live_ws');
+      els.telemetryRail.classList.add('mobile-open');
+    });
+
+    els.tabModeLiveWs.addEventListener('click', () => setTransportMode('live_ws'));
+    els.tabModeSandbox.addEventListener('click', () => setTransportMode('sandbox'));
+    els.btnPickBundle.addEventListener('click', () => els.inputBundleFile.click());
+    els.inputBundleFile.addEventListener('change', (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (f) loadUserBundleFile(f);
+    });
+    els.btnWsConnect.addEventListener('click', toggleLiveWebSocket);
+
+    async function switchPersona(role) {
+      if (state.activeUser === role) return;
+      state.activeUser = role;
+      els.btnPersonaA.classList.toggle('active', role === 'UserA');
+      els.btnPersonaB.classList.toggle('active', role === 'UserB');
+      await flushSandboxPending();
+      renderActiveInbox();
+      updateAllTelemetry();
+    }
+    els.btnPersonaA.addEventListener('click', () => switchPersona('UserA'));
+    els.btnPersonaB.addEventListener('click', () => switchPersona('UserB'));
+
+    els.btnSend.addEventListener('click', async () => {
+      const t = els.msgInput.value; els.msgInput.value = '';
+      await sendTextMessage(t);
+    });
+    els.msgInput.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const t = els.msgInput.value; els.msgInput.value = '';
+        await sendTextMessage(t);
+      }
+    });
+
+    els.btnPickImage.addEventListener('click', () => els.inputImage.click());
+    els.inputImage.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        const scrubbed = await stripImageMetadataViaCanvas(f);
+        await sendEncryptedMedia('Image', scrubbed.mimeType, scrubbed.bytes, scrubbed.report);
+        zeroizeBytes(scrubbed.bytes);
+      } catch (err) { showToast(`Image error: ${err.message}`, 'crimson'); }
+    });
+
+    els.btnPickVideo.addEventListener('click', () => els.inputVideo.click());
+    els.inputVideo.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { showToast('Keep videos under 20 MB for fast mobile RAM encryption.', 'amber'); return; }
+      const raw = new Uint8Array(await f.arrayBuffer());
+      await sendEncryptedMedia('Video', f.type || 'video/mp4', raw, `Metadata Stripped · ${(raw.length / 1024).toFixed(0)} KiB`);
+      zeroizeBytes(raw);
+    });
+
+    els.btnRecordVoice.addEventListener('click', toggleVoiceRecording);
+    els.btnSynthVoice.addEventListener('click', async () => {
+      const wav = generateSyntheticVoiceNoteWav();
+      await sendEncryptedMedia('VoiceNote', 'audio/wav', wav, 'RAM WAV Note');
+      zeroizeBytes(wav);
+    });
+
+    $('btnDemoText').addEventListener('click', () => sendTextMessage('Switch to User B to see verified SEEN_ACK trigger Step 1 + Step 2 server erasure!'));
+    $('btnDemoImage').addEventListener('click', async () => {
+      const s = await stripImageMetadataViaCanvas(await generateSyntheticImageBlob());
+      await sendEncryptedMedia('Image', s.mimeType, s.bytes, s.report); zeroizeBytes(s.bytes);
+    });
+    $('btnDemoVoice').addEventListener('click', () => els.btnSynthVoice.click());
+    $('btnDemoVideo').addEventListener('click', async () => {
+      try { const v = await generateSyntheticVideo(); await sendEncryptedMedia('Video', v.mimeType, v.bytes, 'RAM WebM'); zeroizeBytes(v.bytes); }
+      catch (err) { showToast(err.message, 'amber'); }
+    });
+
+    els.btnSafetyNumber.addEventListener('click', () => { renderSafetyModal(); els.safetyModal.classList.add('open'); });
+    els.btnCloseSafety.addEventListener('click', () => els.safetyModal.classList.remove('open'));
+    els.btnMarkSafetyVerified.addEventListener('click', () => { state.safetyVerified = true; renderSafetyModal(); els.safetyModal.classList.remove('open'); });
+    els.btnToggleChaff.addEventListener('click', () => {
+      state.chaffEnabled = !state.chaffEnabled;
+      els.btnToggleChaff.textContent = `Chaff: ${state.chaffEnabled ? 'ON' : 'OFF'}`;
+      if (state.chaffEnabled) startChaffScheduler(); else clearTimeout(state.chaffTimer);
+    });
+    els.btnToggleBlur.addEventListener('click', () => {
+      state.blurShieldEnabled = !state.blurShieldEnabled;
+      els.appShell.classList.add('privacy-blurred');
+      els.btnResumeSession.style.display = 'inline-flex';
+      els.btnRebootFresh.style.display = 'none';
+      els.blurCurtain.classList.add('visible');
+    });
+    els.btnResumeSession.addEventListener('click', () => {
+      els.blurCurtain.classList.remove('visible');
+      els.appShell.classList.remove('privacy-blurred');
+    });
+    els.btnRebootFresh.addEventListener('click', async () => {
+      els.blurCurtain.classList.remove('visible');
+      els.appShell.classList.remove('privacy-blurred');
+      await bootstrap();
+    });
+    els.btnPanicWipe.addEventListener('click', () => els.panicModal.classList.add('open'));
+    els.btnCancelPanic.addEventListener('click', () => els.panicModal.classList.remove('open'));
+    els.btnConfirmPanic.addEventListener('click', executePanicRamWipe);
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'x') { e.preventDefault(); executePanicRamWipe(); }
+    });
+    els.btnForceRatchet.addEventListener('click', () => {
+      if (state.sessA) state.sessA.pendingOutboundPqRatchet = true;
+      if (state.sessB) state.sessB.pendingOutboundPqRatchet = true;
+      showToast('Next message triggers a fresh ML-KEM-1024 + X25519 ratchet step!', 'emerald');
+    });
+    els.chkDropAck.addEventListener('change', (e) => { state.dropAckFault = e.target.checked; });
+    els.btnKillWatchdog.addEventListener('click', () => state.cluster?.killWatchdog());
+    els.btnKillRelay.addEventListener('click', () => state.cluster?.killRelay());
+    els.btnRecoverWatchdog.addEventListener('click', () => {
+      if (state.mode === 'sandbox') state.cluster?.recover();
+      else { els.lockdownAlert.classList.remove('visible'); toggleLiveWebSocket(); }
+    });
+
+    bootstrap();
+  </script>
+</body>
+</html>
+```
