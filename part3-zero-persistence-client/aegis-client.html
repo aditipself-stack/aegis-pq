@@ -1,0 +1,1782 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#07090d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none';"
+  />
+  <title>Aegis</title>
+  <style>
+    :root {
+      --bg: #07090d;
+      --surface: #0f131b;
+      --elevated: #161d29;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f6fb;
+      --muted: #8b97ab;
+      --subtle: #5c677a;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --bubble-self: #0d2b26;
+      --bubble-peer: #141a24;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.45;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ==================== 1. MINIMAL PASS SCREEN ==================== */
+    .pass-screen {
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.09), transparent 50%),
+        var(--bg);
+    }
+
+    .pass-card {
+      width: 100%;
+      max-width: 350px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .shield-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .brand p {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .pass-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .field {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      padding: 13px 44px 13px 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .field:focus { border-color: var(--accent); }
+    .field.mono { font-family: var(--mono); font-size: 12.5px; padding-right: 14px; }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #031510;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 13px 16px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .primary-btn:active { transform: scale(0.985); }
+    .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .ghost-btn {
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+    .ghost-btn.danger {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .pass-status {
+      font-size: 12.5px;
+      text-align: center;
+      min-height: 18px;
+      color: var(--muted);
+    }
+    .pass-status.err { color: #fca5a5; }
+
+    .pass-footer {
+      display: flex;
+      justify-content: center;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .text-link {
+      border: none;
+      background: transparent;
+      color: var(--subtle);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .text-link:hover { color: var(--muted); }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.32s ease; }
+
+    /* ==================== 2. MINIMAL CHAT SHELL ==================== */
+    .chat-shell {
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      transition: filter 0.15s ease;
+    }
+    .chat-shell.blurred {
+      filter: blur(26px) brightness(0.35);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .topbar {
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 0 14px;
+      background: rgba(15, 19, 27, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .peer-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--subtle);
+      flex-shrink: 0;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .status-dot.online { background: var(--accent); box-shadow: 0 0 10px rgba(16, 185, 129, 0.7); }
+    .status-dot.warn { background: var(--amber); }
+    .status-dot.error { background: var(--danger); box-shadow: 0 0 10px rgba(239, 68, 68, 0.7); }
+    .status-dot.pulse { animation: dotPulse 1.2s infinite; }
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .peer-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .peer-text strong {
+      font-size: 14.5px;
+      font-weight: 650;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .peer-text span {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { opacity: 0.75; }
+    .icon-btn.danger {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .progress-bar-wrap {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    /* Feed */
+    .feed {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .empty-hint {
+      margin: auto;
+      text-align: center;
+      max-width: 280px;
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .empty-hint strong { color: var(--text); font-size: 14px; }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      animation: fadeUp 0.15s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row.self { align-self: flex-end; align-items: flex-end; }
+    .msg-row.peer { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 9px 13px;
+      border-radius: 17px;
+      background: var(--bubble-peer);
+      border: 1px solid var(--border);
+      word-break: break-word;
+      white-space: pre-wrap;
+      max-width: 100%;
+    }
+    .msg-row.self .bubble {
+      background: var(--bubble-self);
+      border-color: rgba(16, 185, 129, 0.25);
+      border-bottom-right-radius: 5px;
+    }
+    .msg-row.peer .bubble { border-bottom-left-radius: 5px; }
+    .bubble.media-bubble { padding: 4px; overflow: hidden; }
+
+    .bubble img {
+      display: block;
+      max-width: 260px;
+      max-height: 280px;
+      width: 100%;
+      border-radius: 13px;
+      object-fit: cover;
+      background: #05070b;
+    }
+    .bubble video {
+      display: block;
+      max-width: 280px;
+      max-height: 260px;
+      width: 100%;
+      border-radius: 13px;
+      background: #000;
+    }
+    .bubble audio {
+      display: block;
+      height: 36px;
+      width: 230px;
+      margin: 4px;
+      filter: invert(0.92) hue-rotate(155deg);
+    }
+
+    .media-caption {
+      font-size: 10.5px;
+      color: var(--muted);
+      padding: 4px 8px 3px;
+      font-family: var(--mono);
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 3px;
+      padding: 0 4px;
+      font-size: 10.5px;
+      color: var(--subtle);
+    }
+    .tick { font-weight: 700; }
+    .tick.wiped { color: var(--accent); }
+    .tick.delivered { color: var(--amber); }
+
+    /* Composer */
+    .composer-wrap {
+      flex-shrink: 0;
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+
+    .attach-menu {
+      display: flex;
+      gap: 6px;
+      padding: 0 4px 8px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .composer-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 5px 6px 5px 8px;
+    }
+
+    .msg-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      padding: 7px 4px;
+      resize: none;
+      max-height: 110px;
+      min-height: 34px;
+      outline: none;
+    }
+    .msg-input::placeholder { color: var(--subtle); }
+
+    .round-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .round-btn.send-active {
+      background: var(--accent);
+      color: #031510;
+    }
+    .round-btn.recording {
+      background: var(--danger);
+      color: #fff;
+      animation: dotPulse 0.9s infinite;
+    }
+
+    /* ==================== 3. SHEETS & MODALS ==================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 5, 9, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    @media (min-width: 600px) {
+      .backdrop { align-items: center; }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-head h2 { font-size: 16px; font-weight: 700; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .setting-row small { display: block; font-size: 11px; color: var(--muted); }
+
+    .safety-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      color: #6ee7b7;
+      letter-spacing: 0.06em;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    /* Privacy Lock Curtain */
+    .curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 7, 11, 0.94);
+      backdrop-filter: blur(28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    /* Toast */
+    .toast-box {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      width: calc(100% - 28px);
+      max-width: 360px;
+    }
+    .toast {
+      background: var(--elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .toast.err { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+    .toast.ok { border-color: rgba(16, 185, 129, 0.5); color: #a7f3d0; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. MINIMAL DUAL-PASS ENTRY SCREEN ==================== -->
+  <section id="passScreen" class="pass-screen">
+    <div id="passCard" class="pass-card">
+      <div class="brand">
+        <div class="shield-ring" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <h1>AEGIS</h1>
+        <p id="passSubtitle">Loading Post-Quantum engine…</p>
+      </div>
+
+      <form id="passForm" class="pass-form" autocomplete="off">
+        <div class="input-wrap">
+          <input
+            id="passInput"
+            class="field"
+            type="password"
+            placeholder="Enter passphrase"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            required
+          />
+          <button id="btnTogglePassVis" type="button" class="eye-btn" aria-label="Show passphrase">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="btnUnlock" type="submit" class="primary-btn" disabled>Unlock</button>
+        <div id="passStatus" class="pass-status"></div>
+      </form>
+
+      <div class="pass-footer">
+        <button id="btnOpenManualKey" type="button" class="text-link">Use Key File</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. MINIMAL CHAT INTERFACE ==================== -->
+  <section id="chatShell" class="chat-shell hidden">
+    <header class="topbar">
+      <div class="peer-meta">
+        <span id="statusDot" class="status-dot warn pulse"></span>
+        <div class="peer-text">
+          <strong id="headerTitle">Partner</strong>
+          <span id="headerSub">Connecting…</span>
+        </div>
+      </div>
+
+      <div class="topbar-icons">
+        <button id="btnSecuritySheet" class="icon-btn" title="Security & Safety Number" aria-label="Security">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </button>
+        <button id="btnLockScreen" class="icon-btn" title="Privacy Curtain" aria-label="Lock">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </button>
+        <button id="btnWipeNow" class="icon-btn danger" title="Wipe RAM & Sign Out (Ctrl+Shift+X)" aria-label="Wipe">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="progress-bar-wrap">
+      <div id="uploadProgress" class="progress-bar-fill"></div>
+    </div>
+
+    <main id="feed" class="feed" aria-live="polite">
+      <div id="emptyHint" class="empty-hint">
+        <strong>Post-Quantum Encrypted</strong>
+        <span>ML-KEM-1024 + AES-256-GCM. Messages auto-wipe from server RAM once viewed.</span>
+      </div>
+    </main>
+
+    <footer class="composer-wrap">
+      <div id="attachMenu" class="attach-menu hidden">
+        <button id="btnPickPhoto" type="button" class="chip-btn">Photo (EXIF Purged)</button>
+        <button id="btnPickVideo" type="button" class="chip-btn">Video (&lt;8 MB)</button>
+      </div>
+      <div class="composer-bar">
+        <button id="btnToggleAttach" type="button" class="round-btn" aria-label="Attach media">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <textarea id="msgInput" class="msg-input" rows="1" placeholder="Message"></textarea>
+        <button id="btnMicOrSend" type="button" class="round-btn" aria-label="Voice or Send">
+          <svg id="iconMic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+          </svg>
+          <svg id="iconSend" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <input id="inputPhoto" class="hidden" type="file" accept="image/*" />
+      <input id="inputVideo" class="hidden" type="file" accept="video/*" />
+    </footer>
+  </section>
+
+  <!-- ==================== 3. SECURITY SHEET ==================== -->
+  <div id="securityBackdrop" class="backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>Security</h2>
+        <button id="btnCloseSecurity" type="button" class="ghost-btn">Done</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong id="secRoleLabel">Person A</strong>
+          <small>ML-KEM-1024 + X25519 · AES-256-GCM</small>
+        </div>
+        <button id="btnReconnectNow" type="button" class="ghost-btn">Reconnect</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Server RAM Erasure</strong>
+          <small id="secWipeStats">0 erased (0 B on server)</small>
+        </div>
+        <span style="color:var(--accent);font-weight:700;font-size:12px;">2-Step</span>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Auto-Blur on App Switch</strong>
+          <small>Hides chat in Android Recent Apps</small>
+        </div>
+        <input id="chkAutoBlur" type="checkbox" checked style="width:18px;height:18px;accent-color:#10b981;" />
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Cover Traffic (Chaff)</strong>
+          <small>Dummy 64 KB frames every ~25s (uses data)</small>
+        </div>
+        <input id="chkChaff" type="checkbox" style="width:18px;height:18px;accent-color:#10b981;" />
+      </div>
+
+      <div>
+        <span class="label">60-Digit Safety Number (Verify Once With Partner)</span>
+        <div id="safetyGrid" class="safety-grid"></div>
+      </div>
+
+      <button id="btnSheetWipe" type="button" class="ghost-btn danger">Wipe RAM &amp; Sign Out</button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. FALLBACK KEY FILE LOGIN ==================== -->
+  <div id="manualBackdrop" class="backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>Direct Key File Login</h2>
+        <button id="btnCloseManual" type="button" class="ghost-btn">Close</button>
+      </div>
+      <div>
+        <span class="label">Render Server URL</span>
+        <input id="manualUrl" class="field mono" type="url" placeholder="https://aegis-pq-volatile-relay.onrender.com" />
+      </div>
+      <div>
+        <span class="label">Key Bundle (.json)</span>
+        <input id="manualFile" type="file" accept=".json,application/json" style="color:var(--muted);font-size:12.5px;width:100%;" />
+      </div>
+      <button id="btnManualConnect" type="button" class="primary-btn">Connect</button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. PRIVACY LOCK CURTAIN ==================== -->
+  <div id="curtain" class="curtain hidden">
+    <div class="shield-ring">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+        <rect x="3" y="11" width="18" height="11" rx="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <h2 style="font-size:17px;">Session Hidden</h2>
+    <p style="font-size:13px;color:var(--muted);max-width:260px;">Zero messages written to device storage.</p>
+    <div style="display:flex;gap:10px;">
+      <button id="btnResumeLock" type="button" class="primary-btn" style="width:auto;padding:11px 22px;">Resume</button>
+      <button id="btnCurtainWipe" type="button" class="ghost-btn danger">Wipe</button>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script type="module">
+    'use strict';
+
+    /* =========================================================================
+       AEGIS-PQ — MINIMAL ZERO-PERSISTENCE CLIENT
+       - Rust WASM Argon2id (32 MiB) + AES-256-GCM Dual-Pass Vault Unlock
+       - Hybrid ML-KEM-1024 + X25519 + ML-DSA-87 + Ed25519 + Base64 Wire Framing
+       - Server-driven 25s WebSocket Ping Keepalive + Exponential Auto-Reconnect
+       - Automatic PQ Re-Handshake + RequestHandshake Deadlock Guard
+       - Zero localStorage / sessionStorage / IndexedDB / Cookies / innerHTML
+       ========================================================================= */
+
+    const FRAME_KIND = Object.freeze({ TextMessage: 0x01, MediaDescriptor: 0x02, CoverChaff: 0xff });
+    const MAX_VIDEO_BYTES = 8 * 1024 * 1024;
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    let pqWasm = null;
+    let vaultPackText = null;
+    let failedPassAttempts = 0;
+
+    const state = {
+      role: null,
+      relayUrl: '',
+      wasmIdentity: null,
+      pendingHandshake: null,
+      handshakeWatchTimer: null,
+      session: null,
+      ws: null,
+      peerOnline: false,
+      reconnectTimer: null,
+      reconnectAttempts: 0,
+      intentionalClose: false,
+      autoBlur: true,
+      chaffEnabled: false,
+      chaffTimer: null,
+      wipesStep1: 0,
+      wipesStep2: 0,
+      safetyGroups: [],
+      messages: [],
+      pendingIncomingFrames: [],
+      pendingMedia: new Map(),
+      seenAckIssued: new Set(),
+      objectUrls: new Set(),
+      observer: null,
+      recorder: null,
+      voiceBlobs: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      passScreen: $('passScreen'), passCard: $('passCard'), passSubtitle: $('passSubtitle'),
+      passForm: $('passForm'), passInput: $('passInput'), btnTogglePassVis: $('btnTogglePassVis'),
+      btnUnlock: $('btnUnlock'), passStatus: $('passStatus'), btnOpenManualKey: $('btnOpenManualKey'),
+
+      chatShell: $('chatShell'), statusDot: $('statusDot'), headerTitle: $('headerTitle'), headerSub: $('headerSub'),
+      btnSecuritySheet: $('btnSecuritySheet'), btnLockScreen: $('btnLockScreen'), btnWipeNow: $('btnWipeNow'),
+      uploadProgress: $('uploadProgress'), feed: $('feed'), emptyHint: $('emptyHint'),
+
+      attachMenu: $('attachMenu'), btnToggleAttach: $('btnToggleAttach'),
+      btnPickPhoto: $('btnPickPhoto'), btnPickVideo: $('btnPickVideo'),
+      inputPhoto: $('inputPhoto'), inputVideo: $('inputVideo'),
+      msgInput: $('msgInput'), btnMicOrSend: $('btnMicOrSend'), iconMic: $('iconMic'), iconSend: $('iconSend'),
+
+      securityBackdrop: $('securityBackdrop'), btnCloseSecurity: $('btnCloseSecurity'),
+      secRoleLabel: $('secRoleLabel'), secWipeStats: $('secWipeStats'),
+      btnReconnectNow: $('btnReconnectNow'), chkAutoBlur: $('chkAutoBlur'), chkChaff: $('chkChaff'),
+      safetyGrid: $('safetyGrid'), btnSheetWipe: $('btnSheetWipe'),
+
+      manualBackdrop: $('manualBackdrop'), btnCloseManual: $('btnCloseManual'),
+      manualUrl: $('manualUrl'), manualFile: $('manualFile'), btnManualConnect: $('btnManualConnect'),
+
+      curtain: $('curtain'), btnResumeLock: $('btnResumeLock'), btnCurtainWipe: $('btnCurtainWipe'),
+      toastBox: $('toastBox'),
+    };
+
+    function toast(msg, type = '') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      els.toastBox.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function bytesToHex(b) {
+      let s = '';
+      for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, '0');
+      return s;
+    }
+
+    function hexToBytes(hex) {
+      const out = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    }
+
+    function normalizeWsUrl(raw) {
+      let u = String(raw || '').trim();
+      if (!u) return '';
+      if (u.startsWith('https://')) u = 'wss://' + u.slice(8);
+      else if (u.startsWith('http://')) u = 'ws://' + u.slice(7);
+      else if (!u.startsWith('ws://') && !u.startsWith('wss://')) u = 'wss://' + u;
+      if (!u.endsWith('/ws')) u = u.replace(/\/+$/, '') + '/ws';
+      return u;
+    }
+
+    /* =========================================================================
+       1. BOOTSTRAP RUST PQ WASM + ENCRYPTED VAULTS.JSON
+       ========================================================================= */
+    async function initBoot() {
+      initViewportObserver();
+
+      try {
+        const mod = await import('./pkg/aegis_pq_core.js');
+        await mod.default();
+        pqWasm = mod;
+      } catch (_) {
+        els.passSubtitle.textContent = 'Post-Quantum WASM failed to load';
+        els.passStatus.className = 'pass-status err';
+        els.passStatus.textContent = 'Open via your GitHub Pages HTTPS link.';
+        return;
+      }
+
+      try {
+        const res = await fetch('./vaults.json', { cache: 'no-store' });
+        if (res.ok) {
+          vaultPackText = await res.text();
+          els.passSubtitle.textContent = 'Enter pass to unlock encrypted session';
+          els.btnUnlock.disabled = false;
+        } else {
+          els.passSubtitle.textContent = 'No vaults.json deployed yet — tap "Use Key File"';
+        }
+      } catch (_) {
+        els.passSubtitle.textContent = 'Offline vault missing — tap "Use Key File"';
+      }
+    }
+
+    /* =========================================================================
+       2. LIVE CONNECTION & AUTOMATIC PQ RE-HANDSHAKE
+       ========================================================================= */
+    function setStatus(kind, title, sub) {
+      els.statusDot.className = 'status-dot';
+      if (kind === 'online') els.statusDot.classList.add('online');
+      else if (kind === 'error') els.statusDot.classList.add('error');
+      else if (kind === 'warn') els.statusDot.classList.add('warn', 'pulse');
+      if (title) els.headerTitle.textContent = title;
+      els.headerSub.textContent = sub;
+    }
+
+    function clearTimers() {
+      if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+      if (state.handshakeWatchTimer) { clearTimeout(state.handshakeWatchTimer); state.handshakeWatchTimer = null; }
+    }
+
+    function scheduleReconnect() {
+      if (state.intentionalClose || !state.wasmIdentity) return;
+      if (state.reconnectTimer) return;
+      state.reconnectAttempts += 1;
+      const delay = Math.min(10000, 1200 * Math.pow(1.45, Math.min(state.reconnectAttempts, 5)));
+      const label = state.reconnectAttempts <= 2
+        ? 'Waking server…'
+        : `Reconnecting in ${Math.round(delay / 1000)}s…`;
+      setStatus('warn', null, label);
+      state.reconnectTimer = setTimeout(() => {
+        state.reconnectTimer = null;
+        connectLiveWs();
+      }, delay);
+    }
+
+    function initiateLiveHandshake() {
+      if (state.role !== 'UserA' || !state.peerOnline || !state.wasmIdentity) return;
+      if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+      try {
+        if (state.pendingHandshake) { try { state.pendingHandshake.free(); } catch (_) {} }
+        state.pendingHandshake = state.wasmIdentity.start_handshake();
+        const initObj = JSON.parse(state.pendingHandshake.init_message_json());
+        state.ws.send(JSON.stringify({ type: 'RelayHandshakeInit', init: initObj }));
+        setStatus('warn', null, 'Securing Post-Quantum channel…');
+      } catch (err) {
+        toast(`Handshake error: ${err}`, 'err');
+      }
+    }
+
+    function armResponderHandshakeWatch() {
+      if (state.handshakeWatchTimer) clearTimeout(state.handshakeWatchTimer);
+      if (state.role !== 'UserB' || !state.peerOnline) return;
+      // If User A didn't initiate within 1.5s, politely request a fresh PQ handshake
+      state.handshakeWatchTimer = setTimeout(() => {
+        state.handshakeWatchTimer = null;
+        if (state.peerOnline && !state.session && state.ws?.readyState === WebSocket.OPEN) {
+          state.ws.send(JSON.stringify({ type: 'RequestHandshake' }));
+        }
+      }, 1500);
+    }
+
+    function connectLiveWs() {
+      if (!pqWasm || !state.wasmIdentity || !state.relayUrl) return;
+      clearTimers();
+      state.intentionalClose = false;
+
+      if (state.ws) {
+        try { state.ws.onclose = null; state.ws.close(); } catch (_) {}
+        state.ws = null;
+      }
+
+      const partnerLabel = state.role === 'UserA' ? 'Person B' : 'Person A';
+      setStatus('warn', partnerLabel, state.reconnectAttempts > 0 ? 'Reconnecting…' : 'Connecting…');
+
+      let ws;
+      try {
+        ws = new WebSocket(state.relayUrl);
+      } catch (_) {
+        toast('Invalid server URL', 'err');
+        return;
+      }
+      state.ws = ws;
+
+      ws.onopen = () => {
+        state.reconnectAttempts = 0;
+      };
+
+      ws.onmessage = async (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          await handleRelayMessage(msg);
+        } catch (_) {}
+      };
+
+      ws.onerror = () => {};
+
+      ws.onclose = () => {
+        if (state.ws === ws) state.ws = null;
+        if (state.handshakeWatchTimer) { clearTimeout(state.handshakeWatchTimer); state.handshakeWatchTimer = null; }
+        state.peerOnline = false;
+        if (!state.intentionalClose) scheduleReconnect();
+      };
+    }
+
+    async function handleRelayMessage(msg) {
+      if (msg.type === 'AuthChallenge') {
+        const authJson = state.wasmIdentity.sign_auth_response_json(new Uint8Array(msg.nonce));
+        state.ws.send(authJson);
+        return;
+      }
+
+      if (msg.type === 'AuthOk') {
+        state.peerOnline = Boolean(msg.peer_online);
+        if (state.peerOnline) {
+          if (state.role === 'UserA') {
+            initiateLiveHandshake();
+          } else {
+            if (state.session) { try { state.session.free(); } catch (_) {} state.session = null; }
+            setStatus('warn', null, 'Partner online · syncing keys…');
+            armResponderHandshakeWatch();
+          }
+        } else {
+          setStatus('idle', null, 'Waiting for partner');
+        }
+        return;
+      }
+
+      if (msg.type === 'PeerStatus') {
+        state.peerOnline = Boolean(msg.online);
+        if (state.peerOnline) {
+          if (state.role === 'UserA') {
+            initiateLiveHandshake();
+          } else {
+            if (state.session) { try { state.session.free(); } catch (_) {} state.session = null; }
+            setStatus('warn', null, 'Partner joined · syncing keys…');
+            armResponderHandshakeWatch();
+          }
+        } else {
+          setStatus('idle', null, 'Partner offline');
+        }
+        return;
+      }
+
+      if (msg.type === 'PeerRequestedHandshake') {
+        if (state.role === 'UserA' && state.peerOnline) {
+          initiateLiveHandshake();
+        }
+        return;
+      }
+
+      if (msg.type === 'DeliverHandshakeInit') {
+        if (state.handshakeWatchTimer) { clearTimeout(state.handshakeWatchTimer); state.handshakeWatchTimer = null; }
+        if (state.session) { try { state.session.free(); } catch (_) {} }
+        const res = state.wasmIdentity.respond_handshake(JSON.stringify(msg.init));
+        const respObj = JSON.parse(res.resp_message_json());
+        state.session = res.take_session();
+        res.free();
+        state.ws.send(JSON.stringify({ type: 'RelayHandshakeResp', resp: respObj }));
+        setStatus('online', null, 'Encrypted · ML-KEM-1024');
+        await flushPendingIncomingFrames();
+        return;
+      }
+
+      if (msg.type === 'DeliverHandshakeResp') {
+        if (!state.pendingHandshake) return;
+        if (state.session) { try { state.session.free(); } catch (_) {} }
+        state.session = state.pendingHandshake.finish(JSON.stringify(msg.resp));
+        state.pendingHandshake.free();
+        state.pendingHandshake = null;
+        setStatus('online', null, 'Encrypted · ML-KEM-1024');
+        await flushPendingIncomingFrames();
+        return;
+      }
+
+      if (msg.type === 'DeliverWireFrame') {
+        if (!state.session) {
+          state.pendingIncomingFrames.push(msg.frame);
+          return;
+        }
+        await decryptAndPushLiveFrame(msg.frame);
+        return;
+      }
+
+      if (msg.type === 'DeliverMediaChunk') {
+        const blobHex = bytesToHex(new Uint8Array(msg.blob_uuid));
+        const job = state.pendingMedia.get(blobHex);
+        if (!job) return;
+        job.chunks.set(msg.chunk_index, msg.ciphertext);
+        els.uploadProgress.style.width = `${Math.round((job.chunks.size / job.desc.total_chunks) * 100)}%`;
+
+        if (job.chunks.size === job.desc.total_chunks) {
+          state.pendingMedia.delete(blobHex);
+          els.uploadProgress.style.width = '0%';
+          try {
+            const asm = new pqWasm.WasmMediaAssembler(JSON.stringify(job.desc));
+            for (let i = 0; i < job.desc.total_chunks; i++) {
+              asm.push_chunk_b64(job.chunks.get(i));
+            }
+            const plain = asm.finalize();
+            asm.free();
+            const url = URL.createObjectURL(new Blob([plain], { type: job.desc.mime_type }));
+            state.objectUrls.add(url);
+
+            state.messages.push({
+              uuidHex: job.uuidHex,
+              direction: 'peer',
+              kind: job.desc.kind.toLowerCase(),
+              mediaUrl: url,
+              caption: job.desc.kind === 'Image'
+                ? 'EXIF purged'
+                : job.desc.kind === 'Video'
+                  ? 'Encrypted video (raw container)'
+                  : 'Voice note',
+              ts: Date.now(),
+              status: 'delivered',
+            });
+            renderMessages();
+          } catch (_) {
+            toast('Media authentication failed', 'err');
+          }
+        }
+        return;
+      }
+
+      if (msg.type === 'MessageBuffered') {
+        const uuidHex = bytesToHex(new Uint8Array(msg.message_uuid));
+        for (const m of state.messages) {
+          if (m.uuidHex === uuidHex && m.status === 'buffered' && msg.delivered_immediately) {
+            m.status = 'delivered';
+          }
+        }
+        renderMessages();
+        return;
+      }
+
+      if (msg.type === 'DeletionConfirmed') {
+        const uuidHex = bytesToHex(new Uint8Array(msg.message_uuid));
+        let matched = false;
+        for (const m of state.messages) {
+          if (m.uuidHex === uuidHex) {
+            m.status = 'wiped';
+            matched = true;
+          }
+        }
+        if (matched) {
+          if (msg.erased_by === 'RelayStep1') state.wipesStep1 += 1;
+          else state.wipesStep2 += 1;
+          updateSecuritySheet();
+          renderMessages();
+        }
+        return;
+      }
+
+      if (msg.type === 'Error') {
+        if (msg.code === 'VAULT_QUOTA_EXCEEDED') {
+          toast('Server RAM buffer busy — retry in a moment', 'err');
+        } else if (msg.code === 'AUTH_FAILED') {
+          state.intentionalClose = true;
+          setStatus('error', null, 'Key rejected by server');
+          toast('Server rejected key identity', 'err');
+        }
+        return;
+      }
+
+      if (msg.type === 'SystemLockedDown') {
+        setStatus('error', null, 'Server locked down');
+        toast(`Server lockdown: ${msg.reason}`, 'err');
+      }
+    }
+
+    async function flushPendingIncomingFrames() {
+      const queued = state.pendingIncomingFrames.splice(0);
+      for (const f of queued) {
+        try { await decryptAndPushLiveFrame(f); } catch (_) {}
+      }
+    }
+
+    async function decryptAndPushLiveFrame(wireFrame) {
+      const parsed = JSON.parse(state.session.decrypt_frame_json(JSON.stringify(wireFrame)));
+      const uuidBytes = new Uint8Array(parsed.message_uuid);
+      const uuidHex = bytesToHex(uuidBytes);
+
+      if (parsed.kind === FRAME_KIND.CoverChaff) {
+        const sid = state.session.session_id_bytes();
+        state.ws.send(state.wasmIdentity.sign_seen_ack_json(sid, uuidBytes, Date.now()));
+        return;
+      }
+
+      if (parsed.kind === FRAME_KIND.TextMessage) {
+        state.messages.push({
+          uuidHex,
+          direction: 'peer',
+          kind: 'text',
+          text: dec.decode(new Uint8Array(parsed.payload)),
+          ts: Date.now(),
+          status: 'delivered',
+        });
+        renderMessages();
+      } else if (parsed.kind === FRAME_KIND.MediaDescriptor) {
+        const desc = JSON.parse(dec.decode(new Uint8Array(parsed.payload)));
+        const blobHex = bytesToHex(new Uint8Array(desc.blob_uuid));
+        state.pendingMedia.set(blobHex, { desc, uuidHex, chunks: new Map() });
+        for (let i = 0; i < desc.total_chunks; i++) {
+          state.ws.send(JSON.stringify({
+            type: 'RequestMediaChunk',
+            blob_uuid: desc.blob_uuid,
+            chunk_index: i,
+          }));
+        }
+      }
+    }
+
+    /* =========================================================================
+       3. VIEWPORT-VERIFIED SEEN_ACK
+       ========================================================================= */
+    function initViewportObserver() {
+      if (state.observer) state.observer.disconnect();
+      const timers = new Map();
+      state.observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const uuidHex = entry.target.dataset.uuid;
+          if (!uuidHex || state.seenAckIssued.has(uuidHex)) continue;
+          const visible = entry.isIntersecting
+            && entry.intersectionRatio >= 0.7
+            && document.visibilityState === 'visible'
+            && !els.chatShell.classList.contains('blurred');
+          if (visible) {
+            if (!timers.has(uuidHex)) {
+              timers.set(uuidHex, setTimeout(() => {
+                timers.delete(uuidHex);
+                if (document.visibilityState !== 'visible') return;
+                sendSeenAck(uuidHex);
+              }, 600));
+            }
+          } else if (timers.has(uuidHex)) {
+            clearTimeout(timers.get(uuidHex));
+            timers.delete(uuidHex);
+          }
+        }
+      }, { root: els.feed, threshold: [0.75] });
+    }
+
+    function sendSeenAck(uuidHex) {
+      if (state.seenAckIssued.has(uuidHex)) return;
+      if (!state.wasmIdentity || !state.session || !state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+      state.seenAckIssued.add(uuidHex);
+      const ackJson = state.wasmIdentity.sign_seen_ack_json(
+        state.session.session_id_bytes(),
+        hexToBytes(uuidHex),
+        Date.now()
+      );
+      state.ws.send(ackJson);
+    }
+
+    /* =========================================================================
+       4. SENDING TEXT, EXIF-PURGED PHOTOS, BASE64 VIDEOS & VOICE NOTES
+       ========================================================================= */
+    async function waitForWsBackpressure(ws) {
+      while (ws && ws.readyState === WebSocket.OPEN && ws.bufferedAmount > 512 * 1024) {
+        await new Promise((r) => setTimeout(r, 35));
+      }
+    }
+
+    async function sendText(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+      if (!state.session || !state.ws || state.ws.readyState !== WebSocket.OPEN) {
+        toast('Waiting for partner to connect', 'err');
+        return;
+      }
+
+      const frameObj = JSON.parse(state.session.encrypt_frame_json(FRAME_KIND.TextMessage, enc.encode(text)));
+      const uuidHex = bytesToHex(new Uint8Array(frameObj.header.message_uuid));
+      state.ws.send(JSON.stringify({ type: 'SendWireFrame', frame: frameObj, linked_blob_uuid: null }));
+
+      state.messages.push({ uuidHex, direction: 'self', kind: 'text', text, ts: Date.now(), status: 'buffered' });
+      renderMessages();
+    }
+
+    async function stripPhotoExif(file) {
+      const tmp = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('Unsupported image format'));
+          el.src = tmp;
+        });
+        const scale = Math.min(1, 1280 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const blob = await new Promise((r) => c.toBlob((b) => r(b), 'image/webp', 0.84));
+        ctx.clearRect(0, 0, w, h);
+        return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type || 'image/webp' };
+      } finally {
+        URL.revokeObjectURL(tmp);
+      }
+    }
+
+    async function sendMedia(kind, mime, bytes, caption) {
+      if (!state.session || !state.ws || state.ws.readyState !== WebSocket.OPEN) {
+        toast('Waiting for partner to connect', 'err');
+        return;
+      }
+
+      try {
+        const media = pqWasm.WasmEncryptedMedia.encrypt(kind, mime, bytes);
+        const blobUuid = media.blob_uuid_bytes();
+        const total = media.chunk_count();
+        const descJson = media.descriptor_json();
+
+        for (let i = 0; i < total; i++) {
+          await waitForWsBackpressure(state.ws);
+          state.ws.send(JSON.stringify({
+            type: 'UploadMediaChunk',
+            blob_uuid: Array.from(blobUuid),
+            chunk_index: i,
+            total_chunks: total,
+            ciphertext: media.chunk_b64(i),
+          }));
+          els.uploadProgress.style.width = `${Math.round(((i + 1) / total) * 100)}%`;
+        }
+        media.free();
+        els.uploadProgress.style.width = '0%';
+
+        const frameObj = JSON.parse(state.session.encrypt_frame_json(FRAME_KIND.MediaDescriptor, enc.encode(descJson)));
+        const uuidHex = bytesToHex(new Uint8Array(frameObj.header.message_uuid));
+        state.ws.send(JSON.stringify({
+          type: 'SendWireFrame',
+          frame: frameObj,
+          linked_blob_uuid: Array.from(blobUuid),
+        }));
+
+        const localUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        state.objectUrls.add(localUrl);
+        state.messages.push({ uuidHex, direction: 'self', kind: kind.toLowerCase(), mediaUrl: localUrl, caption, ts: Date.now(), status: 'buffered' });
+        renderMessages();
+      } catch (err) {
+        els.uploadProgress.style.width = '0%';
+        toast(`Upload failed: ${err}`, 'err');
+      }
+    }
+
+    async function toggleVoice() {
+      if (state.recorder && state.recorder.state === 'recording') {
+        state.recorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        toast('Microphone requires HTTPS', 'err');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : 'audio/webm';
+        const rec = new MediaRecorder(stream, { mimeType: mime });
+        state.voiceBlobs = [];
+        state.recorder = rec;
+        rec.ondataavailable = (e) => { if (e.data?.size) state.voiceBlobs.push(e.data); };
+        rec.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          els.btnMicOrSend.classList.remove('recording');
+          const bytes = new Uint8Array(await new Blob(state.voiceBlobs, { type: mime }).arrayBuffer());
+          state.voiceBlobs = [];
+          await sendMedia('VoiceNote', mime, bytes, 'Voice note');
+          bytes.fill(0);
+        };
+        rec.start();
+        els.btnMicOrSend.classList.add('recording');
+        toast('Recording voice… tap mic again to send');
+      } catch (_) {
+        toast('Microphone permission denied', 'err');
+      }
+    }
+
+    /* =========================================================================
+       5. OPTIONAL COVER CHAFF (OFF BY DEFAULT FOR MOBILE EFFICIENCY)
+       ========================================================================= */
+    function updateChaffLoop() {
+      if (state.chaffTimer) { clearTimeout(state.chaffTimer); state.chaffTimer = null; }
+      if (!state.chaffEnabled) return;
+      const schedule = () => {
+        const delay = 20000 + Math.floor(Math.random() * 15000);
+        state.chaffTimer = setTimeout(() => {
+          if (state.chaffEnabled && state.session && state.peerOnline && state.ws?.readyState === WebSocket.OPEN) {
+            try {
+              const obj = JSON.parse(state.session.encrypt_cover_chaff_json());
+              state.ws.send(JSON.stringify({ type: 'SendWireFrame', frame: obj, linked_blob_uuid: null }));
+            } catch (_) {}
+          }
+          if (state.chaffEnabled) schedule();
+        }, delay);
+      };
+      schedule();
+    }
+
+    /* =========================================================================
+       6. PURE DOM RENDERING (ZERO innerHTML)
+       ========================================================================= */
+    function renderMessages() {
+      els.feed.replaceChildren();
+      if (!state.messages.length) {
+        els.feed.appendChild(els.emptyHint);
+        return;
+      }
+
+      for (const m of state.messages) {
+        const row = document.createElement('div');
+        row.className = `msg-row ${m.direction}`;
+        row.dataset.uuid = m.uuidHex;
+
+        const bubble = document.createElement('div');
+        bubble.className = m.kind === 'text' ? 'bubble' : 'bubble media-bubble';
+
+        if (m.kind === 'text') {
+          bubble.textContent = m.text;
+        } else if (m.kind === 'image') {
+          const img = document.createElement('img');
+          img.src = m.mediaUrl;
+          img.alt = 'Photo';
+          bubble.appendChild(img);
+          if (m.caption) {
+            const cap = document.createElement('div');
+            cap.className = 'media-caption';
+            cap.textContent = m.caption;
+            bubble.appendChild(cap);
+          }
+        } else if (m.kind === 'video') {
+          const vid = document.createElement('video');
+          vid.src = m.mediaUrl;
+          vid.controls = true;
+          vid.playsInline = true;
+          bubble.appendChild(vid);
+          if (m.caption) {
+            const cap = document.createElement('div');
+            cap.className = 'media-caption';
+            cap.textContent = m.caption;
+            bubble.appendChild(cap);
+          }
+        } else if (m.kind === 'voicenote') {
+          const aud = document.createElement('audio');
+          aud.src = m.mediaUrl;
+          aud.controls = true;
+          bubble.appendChild(aud);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        const time = document.createElement('span');
+        time.textContent = new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        meta.appendChild(time);
+
+        if (m.direction === 'self') {
+          const tick = document.createElement('span');
+          tick.className = `tick ${m.status}`;
+          tick.textContent = m.status === 'wiped' ? '✓✓ wiped' : m.status === 'delivered' ? '✓' : '•';
+          meta.appendChild(tick);
+        } else if (m.status === 'wiped') {
+          const tick = document.createElement('span');
+          tick.className = 'tick wiped';
+          tick.textContent = '0 B on server';
+          meta.appendChild(tick);
+        }
+
+        row.append(bubble, meta);
+        els.feed.appendChild(row);
+
+        if (m.direction === 'peer' && m.status !== 'wiped' && state.observer) {
+          state.observer.observe(row);
+        }
+      }
+
+      els.feed.scrollTop = els.feed.scrollHeight;
+    }
+
+    function updateSecuritySheet() {
+      els.secRoleLabel.textContent = state.role === 'UserA' ? 'Signed in as Person A' : 'Signed in as Person B';
+      els.secWipeStats.textContent = `${state.wipesStep1 + state.wipesStep2} erased (Step 1: ${state.wipesStep1} · Step 2: ${state.wipesStep2})`;
+      els.safetyGrid.replaceChildren();
+      for (const g of state.safetyGroups) {
+        const d = document.createElement('div');
+        d.textContent = g;
+        els.safetyGrid.appendChild(d);
+      }
+    }
+
+    /* =========================================================================
+       7. SESSION ENTRY & INSTANT RAM WIPE
+       ========================================================================= */
+    function enterSessionWithIdentity(identity, relayUrl) {
+      if (state.wasmIdentity) { try { state.wasmIdentity.free(); } catch (_) {} }
+      state.wasmIdentity = identity;
+      state.role = identity.role_str();
+      state.relayUrl = normalizeWsUrl(relayUrl);
+      state.safetyGroups = identity.safety_number().split(' ');
+      state.messages = [];
+      state.wipesStep1 = 0;
+      state.wipesStep2 = 0;
+      state.seenAckIssued.clear();
+      failedPassAttempts = 0;
+
+      els.passScreen.classList.add('hidden');
+      els.chatShell.classList.remove('hidden');
+      updateSecuritySheet();
+      renderMessages();
+      connectLiveWs();
+    }
+
+    function wipeAllAndReturnToPass() {
+      state.intentionalClose = true;
+      clearTimers();
+      if (state.chaffTimer) { clearTimeout(state.chaffTimer); state.chaffTimer = null; }
+      if (state.ws) { try { state.ws.close(); } catch (_) {} state.ws = null; }
+      if (state.session) { try { state.session.free(); } catch (_) {} state.session = null; }
+      if (state.pendingHandshake) { try { state.pendingHandshake.free(); } catch (_) {} state.pendingHandshake = null; }
+      if (state.wasmIdentity) { try { state.wasmIdentity.free(); } catch (_) {} state.wasmIdentity = null; }
+      for (const u of state.objectUrls) URL.revokeObjectURL(u);
+      state.objectUrls.clear();
+      state.messages = [];
+      state.pendingIncomingFrames = [];
+      state.pendingMedia.clear();
+      state.seenAckIssued.clear();
+      state.role = null;
+      state.relayUrl = '';
+
+      els.msgInput.value = '';
+      els.passInput.value = '';
+      els.passStatus.textContent = '';
+      els.securityBackdrop.classList.add('hidden');
+      els.curtain.classList.add('hidden');
+      els.chatShell.classList.remove('blurred');
+      els.chatShell.classList.add('hidden');
+      els.passScreen.classList.remove('hidden');
+      toast('RAM wiped cleanly', 'ok');
+    }
+
+    /* =========================================================================
+       8. UI EVENT WIRING
+       ========================================================================= */
+    els.btnTogglePassVis.addEventListener('click', () => {
+      els.passInput.type = els.passInput.type === 'password' ? 'text' : 'password';
+    });
+
+    els.passForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pass = els.passInput.value;
+      if (!pass || !pqWasm || !vaultPackText) return;
+
+      els.btnUnlock.disabled = true;
+      els.btnUnlock.textContent = 'Unlocking…';
+      els.passStatus.className = 'pass-status';
+      els.passStatus.textContent = 'Verifying Argon2id + AES-256-GCM…';
+
+      // Yield a paint frame so mobile UI shows unlocking state before WASM Argon2id runs
+      await new Promise((r) => setTimeout(r, 35));
+
+      let identity = null;
+      try {
+        identity = pqWasm.WasmIdentity.from_vault_pack(vaultPackText, pass);
+      } catch (_) {
+        identity = null;
+      }
+
+      els.passInput.value = '';
+
+      if (!identity) {
+        failedPassAttempts += 1;
+        const waitMs = Math.min(8000, 1200 * failedPassAttempts);
+        els.passStatus.className = 'pass-status err';
+        els.passStatus.textContent = 'Access denied';
+        els.passCard.classList.remove('shake');
+        void els.passCard.offsetWidth;
+        els.passCard.classList.add('shake');
+        setTimeout(() => {
+          els.btnUnlock.disabled = false;
+          els.btnUnlock.textContent = 'Unlock';
+        }, waitMs);
+        return;
+      }
+
+      els.btnUnlock.disabled = false;
+      els.btnUnlock.textContent = 'Unlock';
+      els.passStatus.textContent = '';
+
+      const relayUrl = identity.relay_ws_url();
+      if (!relayUrl) {
+        identity.free();
+        toast('Vault missing relay URL', 'err');
+        return;
+      }
+      enterSessionWithIdentity(identity, relayUrl);
+    });
+
+    // Dynamic Mic <-> Send composer button
+    function syncComposerIcon() {
+      const hasText = els.msgInput.value.trim().length > 0;
+      els.iconMic.classList.toggle('hidden', hasText);
+      els.iconSend.classList.toggle('hidden', !hasText);
+      els.btnMicOrSend.classList.toggle('send-active', hasText);
+      els.msgInput.style.height = 'auto';
+      els.msgInput.style.height = Math.min(110, els.msgInput.scrollHeight) + 'px';
+    }
+    els.msgInput.addEventListener('input', syncComposerIcon);
+
+    els.btnMicOrSend.addEventListener('click', async () => {
+      if (els.msgInput.value.trim().length > 0) {
+        const t = els.msgInput.value;
+        els.msgInput.value = '';
+        syncComposerIcon();
+        await sendText(t);
+      } else {
+        await toggleVoice();
+      }
+    });
+
+    els.msgInput.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const t = els.msgInput.value;
+        els.msgInput.value = '';
+        syncComposerIcon();
+        await sendText(t);
+      }
+    });
+
+    els.btnToggleAttach.addEventListener('click', () => els.attachMenu.classList.toggle('hidden'));
+    els.btnPickPhoto.addEventListener('click', () => { els.attachMenu.classList.add('hidden'); els.inputPhoto.click(); });
+    els.btnPickVideo.addEventListener('click', () => { els.attachMenu.classList.add('hidden'); els.inputVideo.click(); });
+
+    els.inputPhoto.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        const clean = await stripPhotoExif(f);
+        await sendMedia('Image', clean.mime, clean.bytes, 'EXIF purged');
+        clean.bytes.fill(0);
+      } catch (err) { toast(err.message, 'err'); }
+    });
+
+    els.inputVideo.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      if (f.size > MAX_VIDEO_BYTES) {
+        toast('Keep video under 8 MB for RAM relay', 'err');
+        return;
+      }
+      const raw = new Uint8Array(await f.arrayBuffer());
+      await sendMedia('Video', f.type || 'video/mp4', raw, 'Encrypted video (raw container)');
+      raw.fill(0);
+    });
+
+    // Security Sheet & Privacy Curtain
+    els.btnSecuritySheet.addEventListener('click', () => { updateSecuritySheet(); els.securityBackdrop.classList.remove('hidden'); });
+    els.btnCloseSecurity.addEventListener('click', () => els.securityBackdrop.classList.add('hidden'));
+    els.btnReconnectNow.addEventListener('click', () => {
+      els.securityBackdrop.classList.add('hidden');
+      state.reconnectAttempts = 0;
+      connectLiveWs();
+    });
+    els.chkAutoBlur.addEventListener('change', (e) => { state.autoBlur = e.target.checked; });
+    els.chkChaff.addEventListener('change', (e) => { state.chaffEnabled = e.target.checked; updateChaffLoop(); });
+
+    function engagePrivacyLock() {
+      if (els.chatShell.classList.contains('hidden')) return;
+      els.chatShell.classList.add('blurred');
+      els.curtain.classList.remove('hidden');
+    }
+    els.btnLockScreen.addEventListener('click', engagePrivacyLock);
+    els.btnResumeLock.addEventListener('click', () => {
+      els.curtain.classList.add('hidden');
+      els.chatShell.classList.remove('blurred');
+    });
+
+    els.btnWipeNow.addEventListener('click', wipeAllAndReturnToPass);
+    els.btnSheetWipe.addEventListener('click', wipeAllAndReturnToPass);
+    els.btnCurtainWipe.addEventListener('click', wipeAllAndReturnToPass);
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        wipeAllAndReturnToPass();
+      }
+    });
+
+    // Instant Auto-Blur on Android app switch / tab switch + fast reconnect on return
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        if (state.autoBlur) engagePrivacyLock();
+      } else if (state.wasmIdentity && (!state.ws || state.ws.readyState !== WebSocket.OPEN)) {
+        state.reconnectAttempts = 0;
+        connectLiveWs();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (state.autoBlur) engagePrivacyLock();
+    });
+
+    window.addEventListener('online', () => {
+      if (state.wasmIdentity && (!state.ws || state.ws.readyState !== WebSocket.OPEN)) {
+        state.reconnectAttempts = 0;
+        connectLiveWs();
+      }
+    });
+
+    // Fallback Key File Login
+    els.btnOpenManualKey.addEventListener('click', () => els.manualBackdrop.classList.remove('hidden'));
+    els.btnCloseManual.addEventListener('click', () => els.manualBackdrop.classList.add('hidden'));
+    els.btnManualConnect.addEventListener('click', async () => {
+      if (!pqWasm) return toast('WASM engine not ready', 'err');
+      const url = normalizeWsUrl(els.manualUrl.value);
+      const f = els.manualFile.files[0];
+      if (!url || !f) return toast('Enter server URL and choose key bundle', 'err');
+      try {
+        const raw = await f.text();
+        const id = pqWasm.WasmIdentity.from_bundle_json(raw);
+        els.manualBackdrop.classList.add('hidden');
+        enterSessionWithIdentity(id, url);
+      } catch (err) {
+        toast(`Key load failed: ${err}`, 'err');
+      }
+    });
+
+    initBoot();
+  </script>
+</body>
+</html>
