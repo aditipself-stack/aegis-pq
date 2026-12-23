@@ -118,7 +118,7 @@ fn parse_out_dir(args: &[String]) -> Option<PathBuf> {
 /// unpadded uppercase RFC 4648 Base32 (52 chars for 32 bytes).
 fn generate_tor_v3_client_auth_pair() -> Result<(Zeroizing<String>, String), Box<dyn std::error::Error>> {
     let mut raw_sk = Zeroizing::new([0u8; 32]);
-    getrandom::getrandom(&mut *raw_sk)?;
+    getrandom::getrandom(&mut *raw_sk).map_err(|e| e.to_string())?;
 
     let sk = X25519Secret::from(*raw_sk);
     let pk = X25519PublicKey::from(&sk);
