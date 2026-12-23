@@ -31,7 +31,7 @@ mod serde_arr64 {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum UserRole {
     UserA = 0x01,
@@ -47,7 +47,7 @@ impl UserRole {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct HybridPublicIdentity {
     pub role: UserRole,
     pub ed25519_pk: [u8; 32],
@@ -102,7 +102,7 @@ impl HybridPublicIdentity {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct HybridSignature {
     #[serde(with = "serde_arr64")]
     pub ed25519_sig: [u8; 64],
@@ -210,7 +210,7 @@ impl HybridIdentityKeypair {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SeenAckPayload {
     pub session_id: [u8; 32],
     pub message_uuid: [u8; 16],
@@ -229,7 +229,7 @@ impl SeenAckPayload {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SignedSeenAck {
     pub payload: SeenAckPayload,
     pub signature: HybridSignature,
