@@ -1,0 +1,12 @@
+/target/
+*/target/
+/dist-reproducible/
+/_site/
+DOWNLOAD_THEN_DELETE/
+aegis-provision/
+offline_bundle.json
+user_a_offline_bundle.json
+user_b_offline_bundle.json
+*.auth_private
+ipc.env
+SAFETY_NUMBER.txt
